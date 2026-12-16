@@ -114,9 +114,10 @@ the list entry — it is the owner's judgement of the place, wherever it is list
 import rung may auto-place on corroborating evidence rather than only on a lone exact hit,
 because one row in five placing itself made Takeout import unusable at real sizes.
 
-Not yet done from the same review: basemap coverage outside Europe, one identity joining a
+Not yet done from the same review: one identity joining a
 place's Google id and its OSM ref (so review insights reach places found by search), and running
-the review harvest from inside the app. (Sync and imported Notes followed the next day.)
+the review harvest from inside the app. (Sync and imported Notes followed the next day; the
+basemap went from a Europe extract to the whole planet on 2026-12-16.)
 
 ---
 

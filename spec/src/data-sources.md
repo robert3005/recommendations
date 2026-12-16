@@ -24,7 +24,8 @@ The basemap is **our own plate**: a MapLibre style built in code (`src/map/basem
 road shields are dropped — the only points of interest on the map are the user's own places.
 The linked OSM attribution control is always visible.
 
-Production reads one Protomaps-schema **PMTiles** archive kept in static storage (Cloudflare R2)
+Production reads one Protomaps-schema **PMTiles** archive of the whole planet (a daily Protomaps
+build, zooms 0–15, about 140 GB) kept in static storage (Cloudflare R2)
 through a small tile service (`services/tiles`, a Cloudflare Worker): it serves each tile at its
 own URL (`/<archive>/<z>/<x>/<y>.mvt`) with long cache lifetimes, so browsers reuse tiles across
 visits and Cloudflare's edge can serve them without touching the archive. Range requests into one

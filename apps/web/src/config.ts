@@ -5,7 +5,7 @@
  */
 /**
  * Our tile service (services/tiles, a Cloudflare Worker over the R2 bucket):
- * the Protomaps Europe archive served one tile per URL, plus the plate's
+ * the Protomaps planet archive served one tile per URL, plus the plate's
  * glyphs and sprite — every response cacheable by browsers and the edge, and
  * CORS-open to any origin (spec/src/data-sources.md §Map tiles).
  */
@@ -23,7 +23,7 @@ export const MAP_TILES_URL: string | undefined =
   import.meta.env.VITE_MAP_TILES_URL ||
   (import.meta.env.VITE_MAP_PMTILES_URL || import.meta.env.VITE_MAP_STYLE_URL
     ? undefined
-    : `${TILE_SERVICE}/europe/{z}/{x}/{y}.mvt`);
+    : `${TILE_SERVICE}/world-20261216/{z}/{x}/{y}.mvt`);
 
 export const MAP_PMTILES_URL: string | undefined = MAP_TILES_URL
   ? undefined
@@ -39,7 +39,7 @@ export const MAP_SPRITE_URL: string =
 
 /**
  * Hosted basemap, used only when VITE_MAP_STYLE_URL is set — e.g. OpenFreeMap
- * Positron (keyless, quiet grey, worldwide) for places outside the Europe
+ * Positron (keyless, quiet grey, worldwide) as an alternative to our own
  * archive. Alternatives live in .env.example / spec/src/data-sources.md. E2e
  * sets a local, network-free style fixture.
  */
