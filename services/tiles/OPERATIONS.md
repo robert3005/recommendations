@@ -31,8 +31,8 @@ the map data must change at once.
 ## Checking it live
 
 ```sh
-T=https://placemarks-tiles.together-in-girona.workers.dev
-O='Origin: https://placemarks-web.together-in-girona.workers.dev'
+T=https://tiles.psst.place
+O='Origin: https://psst.place'
 for p in europe/0/0/0.mvt europe/14/8290/6097.mvt \
          'fonts/Noto%20Sans%20Regular/0-255.pbf' sprites/v4/light.json; do
   for i in 1 2; do
@@ -61,9 +61,9 @@ A production build of `apps/web` must name the tile service explicitly (the
 build fails closed otherwise):
 
 ```sh
-VITE_MAP_TILES_URL='https://placemarks-tiles.together-in-girona.workers.dev/europe/{z}/{x}/{y}.mvt'
-VITE_MAP_GLYPHS_URL='https://placemarks-tiles.together-in-girona.workers.dev/fonts/{fontstack}/{range}.pbf'
-VITE_MAP_SPRITE_URL='https://placemarks-tiles.together-in-girona.workers.dev/sprites/v4/light'
+VITE_MAP_TILES_URL='https://tiles.psst.place/europe/{z}/{x}/{y}.mvt'
+VITE_MAP_GLYPHS_URL='https://tiles.psst.place/fonts/{fontstack}/{range}.pbf'
+VITE_MAP_SPRITE_URL='https://tiles.psst.place/sprites/v4/light'
 ```
 
 Drop any old `VITE_MAP_PMTILES_URL` from the deploy environment. If

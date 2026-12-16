@@ -9,7 +9,7 @@
  * glyphs and sprite — every response cacheable by browsers and the edge, and
  * CORS-open to any origin (spec/src/data-sources.md §Map tiles).
  */
-const TILE_SERVICE = "https://placemarks-tiles.together-in-girona.workers.dev";
+const TILE_SERVICE = "https://tiles.psst.place";
 
 /**
  * Basemap, preferred path: our own plate style (src/map/basemapStyle.ts) over

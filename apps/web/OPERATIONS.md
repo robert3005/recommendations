@@ -1,7 +1,7 @@
 # Web app — operations
 
 The test deployment is the Cloudflare Worker `placemarks-web`
-(<https://placemarks-web.together-in-girona.workers.dev>): the built
+(<https://psst.place>): the built
 single-page app served as static assets.
 
 ## Deploy

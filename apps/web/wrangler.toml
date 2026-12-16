@@ -3,6 +3,10 @@
 # Deployed by `pnpm run deploy` (scripts/deploy.mjs) — see OPERATIONS.md.
 name = "placemarks-web"
 compatibility_date = "2026-07-01"
+# Served at https://psst.place on the psst.place Cloudflare zone; the
+# workers.dev address stays up as a fallback.
+workers_dev = true
+routes = [{ pattern = "psst.place", custom_domain = true }]
 
 [assets]
 directory = "./dist"

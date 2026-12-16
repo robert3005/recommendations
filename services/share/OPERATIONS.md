@@ -20,7 +20,7 @@ pnpm deploy             # runs the remote migration first via predeploy
 ```
 
 A test deployment exists since 2026-11-23:
-`https://placemarks-share.together-in-girona.workers.dev`, on the D1 database
+`https://api.psst.place`, on the D1 database
 whose id is in `wrangler.toml`. Both migrations are applied to it.
 
 Deploy with `pnpm deploy`, not a bare `wrangler deploy`: only the pnpm script

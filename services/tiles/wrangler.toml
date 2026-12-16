@@ -5,6 +5,10 @@
 name = "placemarks-tiles"
 main = "src/worker.ts"
 compatibility_date = "2026-11-19"
+# Served at https://tiles.psst.place on the psst.place Cloudflare zone; the
+# workers.dev address stays up as a fallback.
+workers_dev = true
+routes = [{ pattern = "tiles.psst.place", custom_domain = true }]
 
 [[r2_buckets]]
 binding = "TILES_BUCKET"
