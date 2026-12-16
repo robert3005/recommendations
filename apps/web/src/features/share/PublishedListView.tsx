@@ -7,7 +7,7 @@
  * carries an `osmRef`.
  */
 
-import { placeKindLine, starsFromLegacyRating } from "@placemarks/domain";
+import { placeKindLine, starsFromLegacyRating } from "@psst/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";

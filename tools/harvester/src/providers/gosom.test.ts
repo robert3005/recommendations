@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { harvestPhotoSchema, harvestReviewSchema } from "@placemarks/schemas";
+import { harvestPhotoSchema, harvestReviewSchema } from "@psst/schemas";
 import { describe, expect, it } from "vitest";
 import {
   buildInputFile,

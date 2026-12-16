@@ -8,7 +8,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PlaceProfile, ReviewInput } from "@placemarks/domain";
+import type { PlaceProfile, ReviewInput } from "@psst/domain";
 import { z } from "zod";
 import {
   EXTRACTION_SYSTEM,
@@ -113,7 +113,7 @@ export class ClaudeCliClassifier implements ReviewClassifier {
       "--json-schema",
       JSON.stringify(jsonSchema),
     ];
-    const cwd = await mkdtemp(join(tmpdir(), "placemarks-claude-"));
+    const cwd = await mkdtemp(join(tmpdir(), "psst-claude-"));
     try {
       const { code, stdout, stderr } = await this.run(this.bin, args, user, cwd);
       let result: { is_error?: boolean; result?: string; structured_output?: unknown } | undefined;

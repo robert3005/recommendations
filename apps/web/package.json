@@ -1,5 +1,5 @@
 {
-  "name": "@placemarks/web",
+  "name": "@psst/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -20,8 +20,8 @@
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@fontsource/vt323": "^5.3.0",
-    "@placemarks/domain": "workspace:*",
-    "@placemarks/schemas": "workspace:*",
+    "@psst/domain": "workspace:*",
+    "@psst/schemas": "workspace:*",
     "@protomaps/basemaps": "5.7.2",
     "@tanstack/react-query": "^5.62.0",
     "@tanstack/react-router": "^1.95.0",
@@ -42,7 +42,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
-    "@placemarks/share-service": "workspace:*",
+    "@psst/share-service": "workspace:*",
     "@playwright/test": "^1.49.0",
     "@storybook/addon-a11y": "^9.0.0",
     "@storybook/react": "^9.0.0",

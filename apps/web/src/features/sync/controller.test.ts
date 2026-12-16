@@ -3,7 +3,7 @@
  * the real service app: a code made on one device opens the library on
  * another, a code that opens nothing is refused, and leaving keeps the data.
  */
-import { createShareApp, MemoryStorage } from "@placemarks/share-service";
+import { createShareApp, MemoryStorage } from "@psst/share-service";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DexieRepository } from "../../data/repo";
 import {

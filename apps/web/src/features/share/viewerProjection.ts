@@ -4,8 +4,8 @@
  * read-only chrome. The document is self-contained, so the pins are explicit;
  * selection rides the app-wide selection store like every other route.
  */
-import type { ListMarker } from "@placemarks/domain";
-import type { PublishedPlace } from "@placemarks/schemas";
+import type { ListMarker } from "@psst/domain";
+import type { PublishedPlace } from "@psst/schemas";
 import { useCanvasProjection } from "../../state/projection";
 
 export function usePublishedDocProjection(

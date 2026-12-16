@@ -7,7 +7,7 @@
  * (spec/src/sharing.md §Publish-time link rewrite). place:/post: links are
  * soft: a dangling or out-of-projection target renders as plain text.
  */
-import { PLACE_PROTOCOL, POST_PROTOCOL } from "@placemarks/domain";
+import { PLACE_PROTOCOL, POST_PROTOCOL } from "@psst/domain";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";

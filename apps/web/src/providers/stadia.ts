@@ -20,7 +20,7 @@
  * link (spec/src/data-model.md §Normative rules). Nameless features are
  * filtered.
  */
-import type { GeocoderCandidate, OsmRef } from "@placemarks/domain";
+import type { GeocoderCandidate, OsmRef } from "@psst/domain";
 import { STADIA_KEY, STADIA_URL } from "../config";
 
 /** One row of the search dropdown: enough to show and to resolve, not to save. */

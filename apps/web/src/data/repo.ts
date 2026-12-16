@@ -35,7 +35,7 @@ import type {
   Publication,
   SavedView,
   SyncTable,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import {
   assignMarker,
   compactFilter,
@@ -53,10 +53,10 @@ import {
   rankBetween,
   SYNC_TABLES,
   upgradeViewStars,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { newId } from "../lib/id";
 import { nowIso } from "../lib/time";
-import { type ListEntryRow, PlacemarksDb, type PublicationRow } from "./db";
+import { type ListEntryRow, PsstDb, type PublicationRow } from "./db";
 import {
   assertValidCoords,
   duplicateEntryIds,
@@ -150,7 +150,7 @@ export interface AddOptions {
  */
 export interface LibraryArchive {
   v: 1;
-  kind: "placemarks-library";
+  kind: "psst-library";
   exportedAt: string;
   places: Place[];
   lists: List[];
@@ -271,10 +271,10 @@ const byCreation = <T extends { createdAt: string; id: string }>(a: T, b: T): nu
 const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : 1);
 
 export class DexieRepository implements LocalRepository {
-  readonly db: PlacemarksDb;
+  readonly db: PsstDb;
 
   constructor(dbName?: string) {
-    this.db = new PlacemarksDb(dbName);
+    this.db = new PsstDb(dbName);
   }
 
   // ---------- places ----------
@@ -1026,7 +1026,7 @@ export class DexieRepository implements LocalRepository {
           });
         return {
           v: 1 as const,
-          kind: "placemarks-library" as const,
+          kind: "psst-library" as const,
           exportedAt: nowIso(),
           places: (await this.db.places.toArray()).map(stripPlaceRow).sort(byId),
           lists: (await this.db.lists.toArray()).sort(byId),

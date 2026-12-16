@@ -18,7 +18,7 @@ import {
   type ReviewAnalysis,
   type ReviewInput,
   VIBES,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { z } from "zod";
 
 const sentiment = z

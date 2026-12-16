@@ -3,7 +3,7 @@
  * by its first authorised request and answers only to that token afterwards;
  * rows are opaque; every write is numbered; nothing is public.
  */
-import { SYNC_LIMITS } from "@placemarks/schemas";
+import { SYNC_LIMITS } from "@psst/schemas";
 import { describe, expect, it } from "vitest";
 import { createShareApp } from "./app";
 import { MemoryStorage } from "./storage";

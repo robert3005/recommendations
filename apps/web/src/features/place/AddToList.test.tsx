@@ -5,7 +5,7 @@
  * The one combobox picks or creates the list; picking is the add
  * (spec/src/map-view.md §The place card).
  */
-import type { List, Place } from "@placemarks/domain";
+import type { List, Place } from "@psst/domain";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

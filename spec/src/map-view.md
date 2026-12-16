@@ -1,6 +1,6 @@
 # The Notebook & the Map
 
-Almost every screen in Placemarks is the same scene: content about places beside a map showing
+Almost every screen in Psst is the same scene: content about places beside a map showing
 them. So the map is not a page. The app is a **notebook** — the pane where every route renders —
 beside a **single persistent map canvas**, which never navigates: it projects whatever the
 notebook is showing. The lists are the home; the notebook opens on them.
@@ -19,7 +19,7 @@ DESKTOP — every route renders notebook + canvas      MOBILE — sheet over can
 ```
 
 - **The top bar is for search.** The notebook header is a small home affordance — the wordmark,
-  back to `/`, shrunk to its initial on a phone — with the search field filling the remaining
+  back to `/`, scaled down on a phone — with the search field filling the remaining
   width, beside the pane step buttons (a step that cannot be taken is not drawn) and the
   **Settings** gear. Search results open as a panel below the *whole* bar, so they are as wide
   as the notebook on any screen. There is no persistent nav. The gear is a toggle: it returns to

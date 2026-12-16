@@ -51,8 +51,8 @@ const fileOf = (content: string) => ({ text: () => Promise.resolve(content) });
 
 describe("archiveFileName", () => {
   it("names a credentials-included file as containing secrets", () => {
-    expect(archiveFileName(NOW, false)).toBe("placemarks-library-2026-07-26.json");
-    expect(archiveFileName(NOW, true)).toBe("placemarks-library-2026-07-26-WITH-CREDENTIALS.json");
+    expect(archiveFileName(NOW, false)).toBe("psst-library-2026-07-26.json");
+    expect(archiveFileName(NOW, true)).toBe("psst-library-2026-07-26-WITH-CREDENTIALS.json");
   });
 });
 
@@ -63,36 +63,43 @@ describe("importArchiveFile", () => {
       /not valid JSON/,
     );
     await expect(
-      importArchiveFile(repo, fileOf(`{"v":2,"kind":"placemarks-library"}`), NOW),
-    ).rejects.toThrow(/not a Placemarks library archive/);
+      importArchiveFile(repo, fileOf(`{"v":2,"kind":"psst-library"}`), NOW),
+    ).rejects.toThrow(/not a Psst library archive/);
     await expect(
       importArchiveFile(repo, fileOf(`{"v":1,"kind":"something-else"}`), NOW),
-    ).rejects.toThrow(/not a Placemarks library archive/);
+    ).rejects.toThrow(/not a Psst library archive/);
     expect(imported).toHaveLength(0);
   });
 
-  it("hands a valid archive to repo.importLibrary", async () => {
-    const { repo, imported } = repoStub();
-    const archive: LibraryArchive = {
-      v: 1,
-      kind: "placemarks-library",
-      exportedAt: NOW,
-      places: [],
-      lists: [],
-      listEntries: [],
-      posts: [],
-      publications: [],
-    };
-    const result = await importArchiveFile(repo, fileOf(JSON.stringify(archive)), NOW);
-    expect(result.mode).toBe("fresh");
-    expect(imported).toHaveLength(1);
-  });
+  it.each(["psst-library", "placemarks-library"])(
+    "imports %s backups as Psst archives",
+    async (kind) => {
+      const { repo, imported } = repoStub();
+      const archive: LibraryArchive = {
+        v: 1,
+        kind: "psst-library",
+        exportedAt: NOW,
+        places: [],
+        lists: [],
+        listEntries: [],
+        posts: [],
+        publications: [],
+      };
+      const result = await importArchiveFile(
+        repo,
+        fileOf(JSON.stringify({ ...archive, kind })),
+        NOW,
+      );
+      expect(result.mode).toBe("fresh");
+      expect(imported).toEqual([archive]);
+    },
+  );
 
   it("refuses malformed rows before anything is written — a marker-less list crashes pages", async () => {
     const { repo, imported } = repoStub();
     const base = {
       v: 1,
-      kind: "placemarks-library",
+      kind: "psst-library",
       exportedAt: NOW,
       places: [],
       lists: [],

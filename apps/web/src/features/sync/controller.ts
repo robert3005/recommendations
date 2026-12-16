@@ -5,7 +5,7 @@
  * mid-cycle is never left waiting for the next timer.
  */
 import { create } from "zustand";
-import type { PlacemarksDb } from "../../data/db";
+import type { PsstDb } from "../../data/db";
 import { nowIso } from "../../lib/time";
 import { deriveKeys, newLibraryCode, parseLibraryCode } from "./crypto";
 import {
@@ -44,7 +44,7 @@ export interface SyncDeps {
 const transportOf = (deps: SyncDeps, keys: Awaited<ReturnType<typeof deriveKeys>>) =>
   (deps.transportFor ?? ((k) => httpTransport(k)))(keys);
 
-export async function storedCode(db: PlacemarksDb): Promise<string | undefined> {
+export async function storedCode(db: PsstDb): Promise<string | undefined> {
   const value = (await db.settings.get(SYNC_CODE_KEY))?.value;
   return typeof value === "string" ? parseLibraryCode(value) : undefined;
 }
@@ -56,7 +56,7 @@ let again = false;
  * Run a cycle if sync is on. Never throws: the outcome is the status store,
  * which is what the interface shows.
  */
-export function runSync(db: PlacemarksDb, deps: SyncDeps = {}): Promise<SyncSummary | undefined> {
+export function runSync(db: PsstDb, deps: SyncDeps = {}): Promise<SyncSummary | undefined> {
   if (running) {
     again = true;
     return running;
@@ -107,7 +107,7 @@ export function runSync(db: PlacemarksDb, deps: SyncDeps = {}): Promise<SyncSumm
  * Turn sync on for this library: make a key, claim its place on the service,
  * and send the library. Returns the code to pair other devices with.
  */
-export async function startSync(db: PlacemarksDb, deps: SyncDeps = {}): Promise<string> {
+export async function startSync(db: PsstDb, deps: SyncDeps = {}): Promise<string> {
   const code = newLibraryCode();
   const keys = await deriveKeys(code);
   await transportOf(deps, keys).claim();
@@ -121,7 +121,7 @@ export async function startSync(db: PlacemarksDb, deps: SyncDeps = {}): Promise<
  * library — a mistyped code is refused rather than quietly starting a new,
  * empty one. Whatever this device already holds is merged in and sent.
  */
-export async function joinSync(db: PlacemarksDb, raw: string, deps: SyncDeps = {}): Promise<void> {
+export async function joinSync(db: PsstDb, raw: string, deps: SyncDeps = {}): Promise<void> {
   const code = parseLibraryCode(raw);
   if (!code) throw new SyncError("That is not a library code.", "failed");
   const keys = await deriveKeys(code);
@@ -132,7 +132,7 @@ export async function joinSync(db: PlacemarksDb, raw: string, deps: SyncDeps = {
 }
 
 /** Stop syncing on this device. The library stays here, and stays on the service. */
-export async function leaveSync(db: PlacemarksDb): Promise<void> {
+export async function leaveSync(db: PsstDb): Promise<void> {
   await setPairing(db);
   useSyncStatus.setState({
     phase: "off",
@@ -146,7 +146,7 @@ export async function leaveSync(db: PlacemarksDb): Promise<void> {
  * Delete the synced copy from the service, then stop syncing here. Other
  * devices keep their libraries and report that the synced copy is gone.
  */
-export async function deleteSyncedCopy(db: PlacemarksDb, deps: SyncDeps = {}): Promise<void> {
+export async function deleteSyncedCopy(db: PsstDb, deps: SyncDeps = {}): Promise<void> {
   const code = await storedCode(db);
   if (code) {
     const keys = await deriveKeys(code);

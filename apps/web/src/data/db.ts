@@ -17,8 +17,8 @@ import type {
   Post,
   Publication,
   SavedView,
-} from "@placemarks/domain";
-import { upgradePlaceStars, upgradeViewStars } from "@placemarks/domain";
+} from "@psst/domain";
+import { upgradePlaceStars, upgradeViewStars } from "@psst/domain";
 import Dexie, { type EntityTable } from "dexie";
 
 /** googleFeatureId parses from googleUrl, osmKey from osmRef — the dedup indexes. */
@@ -61,7 +61,7 @@ export interface SettingRow {
   value: unknown;
 }
 
-export class PlacemarksDb extends Dexie {
+export class PsstDb extends Dexie {
   places!: EntityTable<PlaceRow, "id">;
   lists!: EntityTable<ListRow, "id">;
   listEntries!: EntityTable<ListEntryRow, "id">;
@@ -74,6 +74,7 @@ export class PlacemarksDb extends Dexie {
   importItems!: EntityTable<ImportItemRow, "id">;
   settings!: EntityTable<SettingRow, "key">;
 
+  // Keep the on-device database name stable across the Psst rename.
   constructor(name = "placemarks") {
     super(name);
     const stores = {

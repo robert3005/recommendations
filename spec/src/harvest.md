@@ -1,6 +1,6 @@
 # Review Harvest
 
-Placemarks classifies what people say about a place. The text comes from Google Maps reviews,
+Psst classifies what people say about a place. The text comes from Google Maps reviews,
 which no file export and no official API provides in full, so a **local harvester** downloads them
 to the owner's own machine. The harvest is private input for analysis: review text is never shown
 in the app and never published.
@@ -55,7 +55,7 @@ The second provider is **SerpApi** (`--provider serpapi`): its Google Maps API r
 place (by feature id and coordinates, else by search), and its Reviews API pages through the
 review history newest first. Every request is one SerpApi credit, so `--max-reviews` (default 50)
 caps the pages per place; a place stopped by the cap is recorded as `partial`. The key comes from
-`$SERPAPI_KEY` or `~/.config/placemarks/serpapi-key`, never from the repository. An invalid key or
+`$SERPAPI_KEY` or `~/.config/psst/serpapi-key`, never from the repository. An invalid key or
 an exhausted quota stops the run; a single place that fails is reported and the run goes on. Providers sit behind one batch-shaped interface, so adding one changes no dataset
 shape.
 
@@ -66,7 +66,7 @@ counted across runs. Places fetched within `--max-age` days are skipped without 
 ## The dataset
 
 ```text
-~/placemarks-data/                 ($PLACEMARKS_DATA overrides)
+~/psst-data/                 ($PSST_DATA overrides)
   manifest.json                    schema version + every run and every input's outcome
   places/<dir>/place.json          PlaceSnapshot — the latest facts
   places/<dir>/reviews.jsonl       one review per line

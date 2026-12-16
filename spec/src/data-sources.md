@@ -1,6 +1,6 @@
 # Map Data & Providers
 
-Placemarks reads geographic facts from OpenStreetMap first, and from other place sources where
+Psst reads geographic facts from OpenStreetMap first, and from other place sources where
 OSM has a gap, and stores the user's own copy of those facts on their places. It builds no second
 public POI database. The one test a search provider must pass is the **keep-and-show rule**: its
 terms let a saved place's name, position and address be kept for good and drawn on our own map.
@@ -74,7 +74,7 @@ removed with this choice.
 
 The public OSM API carries a strict usage policy and is a development-only configuration: a
 production build refuses to run against it. A personal test deployment counts as a development
-configuration: building with `PLACEMARKS_TEST_DEPLOY=1` lets lookup point at the public OSM API,
+configuration: building with `PSST_TEST_DEPLOY=1` lets lookup point at the public OSM API,
 at development volumes. The basemap never qualifies.
 
 ## Wikipedia summaries

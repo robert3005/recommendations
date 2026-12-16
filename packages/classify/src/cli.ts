@@ -1,18 +1,18 @@
 #!/usr/bin/env -S npx tsx
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import type { ReviewAnalysis } from "@psst/domain";
 /**
- * placemarks-classify — classify harvested reviews on this machine.
+ * psst-classify — classify harvested reviews on this machine.
  *
  *   pnpm classify run     [--data DIR] [--place KEY] [--with haiku|jev|luna] [--model ID] [--no-summary]
  *   pnpm classify compare [--data DIR] [--place KEY] --with haiku,luna [--model-a ID] [--model-b ID] [--no-run]
  *
- * --data defaults to $PLACEMARKS_DATA or ~/placemarks-data. Credentials:
+ * --data defaults to $PSST_DATA or ~/psst-data. Credentials:
  * haiku uses ANTHROPIC_API_KEY when set, otherwise your local Claude Code login (`claude -p`); jev uses
  * TYPESAFE_API_KEY, luna uses your Codex CLI login.
  */
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
-import { parseArgs } from "node:util";
-import type { ReviewAnalysis } from "@placemarks/domain";
+import { defaultDataDir } from "../../../tools/harvestDataDir";
 import { AnthropicClassifier } from "./classifiers/anthropic";
 import { ClaudeCliClassifier } from "./classifiers/claude-cli";
 import { CodexClassifier } from "./classifiers/codex";
@@ -75,10 +75,7 @@ async function main(argv: string[]) {
     },
   });
   // pnpm runs scripts from the package folder; resolve --data against where the user ran it.
-  const data = resolve(
-    process.env.INIT_CWD ?? process.cwd(),
-    values.data ?? process.env.PLACEMARKS_DATA ?? join(homedir(), "placemarks-data"),
-  );
+  const data = resolve(process.env.INIT_CWD ?? process.cwd(), values.data ?? defaultDataDir());
   const log = (m: string) => console.error(m);
 
   if (command === "run") {
@@ -116,7 +113,7 @@ async function main(argv: string[]) {
     return;
   }
 
-  console.error("Usage: placemarks-classify run|compare [options]  (see the header of src/cli.ts)");
+  console.error("Usage: psst-classify run|compare [options]  (see the header of src/cli.ts)");
   process.exitCode = 2;
 }
 

@@ -17,7 +17,7 @@ import {
   type ReviewInput,
   VIBES,
   vocabLabel,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import type { ReviewExtraction } from "../schema";
 import { ClassifierError, type ReviewClassifier } from "./types";
 

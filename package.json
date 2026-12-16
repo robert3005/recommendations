@@ -1,18 +1,18 @@
 {
-  "name": "placemarks",
+  "name": "psst",
   "private": true,
   "version": "0.0.0",
   "packageManager": "pnpm@11.14.0",
   "scripts": {
-    "dev": "pnpm --filter @placemarks/web dev",
+    "dev": "pnpm --filter @psst/web dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "e2e": "pnpm --filter @placemarks/web e2e",
-    "storybook": "pnpm --filter @placemarks/web storybook",
+    "e2e": "pnpm --filter @psst/web e2e",
+    "storybook": "pnpm --filter @psst/web storybook",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "classify": "pnpm --filter @placemarks/classify classify"
+    "classify": "pnpm --filter @psst/classify classify"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",

@@ -4,7 +4,7 @@
  * places with their coordinates, and the body — plus the offers to publish
  * linked-but-unpublished posts and a list post's list alongside.
  */
-import { formatStars, type PublishedPlace } from "@placemarks/domain";
+import { formatStars, type PublishedPlace } from "@psst/domain";
 import type { ReactNode } from "react";
 import { starsText } from "../library/Stars";
 

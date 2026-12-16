@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ReviewAnalysis, ReviewInput } from "@placemarks/domain";
+import type { ReviewAnalysis, ReviewInput } from "@psst/domain";
 import { describe, expect, it } from "vitest";
 import { AnthropicClassifier } from "./classifiers/anthropic";
 import { ClaudeCliClassifier, type CliRunner } from "./classifiers/claude-cli";
@@ -198,7 +198,7 @@ describe("Claude Code CLI", () => {
       expect.arrayContaining(["-p", "--model", "claude-haiku-5-5", "--tools", ""]),
     );
     expect(seen?.stdin).toContain("Place: Tasca");
-    expect(seen?.cwd).toContain("placemarks-claude-");
+    expect(seen?.cwd).toContain("psst-claude-");
   });
 
   it("surfaces an error result", async () => {
@@ -254,7 +254,7 @@ describe("analysePlace", () => {
       .slice(0, 64);
   /** Harvest-schema rows (packages/schemas/src/harvest.ts), plus one malformed line. */
   async function folderWith(ids: string[]) {
-    const dir = await mkdtemp(join(tmpdir(), "placemarks-test-"));
+    const dir = await mkdtemp(join(tmpdir(), "psst-test-"));
     await writeFile(
       join(dir, "place.json"),
       JSON.stringify({

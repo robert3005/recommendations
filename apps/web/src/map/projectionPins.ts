@@ -6,8 +6,8 @@
  * place, which places a post projects, and which bounds a camera move frames —
  * can be tested directly, without a map or a DOM.
  */
-import type { List, ListMarker, PlaceId } from "@placemarks/domain";
-import { ACCENT_COLORS, MARKER_SHAPES } from "@placemarks/domain";
+import type { List, ListMarker, PlaceId } from "@psst/domain";
+import { ACCENT_COLORS, MARKER_SHAPES } from "@psst/domain";
 import type { CanvasProjection } from "../state/projection";
 import type { MarkPinFeature, PlacePinFeature } from "./MapView";
 

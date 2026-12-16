@@ -7,14 +7,7 @@
  * shape name rides as a property where the format allows. Exports attribute
  * OSM (ODbL) exactly when `osmRef` is present.
  */
-import {
-  appleLink,
-  googleLink,
-  type List,
-  osmLink,
-  osmRefKey,
-  type Place,
-} from "@placemarks/domain";
+import { appleLink, googleLink, type List, osmLink, osmRefKey, type Place } from "@psst/domain";
 import { strToU8, zipSync } from "fflate";
 
 const OSM_ATTRIBUTION_TEXT =
@@ -55,7 +48,7 @@ export function exportListKml(list: List, places: Place[]): string {
   // The style carries the marker colour; the style id carries the shape name —
   // the property slot KML allows (spec/src/interop.md §Export).
   lines.push(
-    `    <Style id="placemarks-${list.marker.shape}"><IconStyle><color>${kmlColor(
+    `    <Style id="psst-${list.marker.shape}"><IconStyle><color>${kmlColor(
       list.marker.color,
     )}</color></IconStyle></Style>`,
   );
@@ -64,7 +57,7 @@ export function exportListKml(list: List, places: Place[]): string {
       `    <Placemark>`,
       `      <name>${xmlEscape(place.name)}</name>`,
       ...(place.address ? [`      <description>${xmlEscape(place.address)}</description>`] : []),
-      `      <styleUrl>#placemarks-${list.marker.shape}</styleUrl>`,
+      `      <styleUrl>#psst-${list.marker.shape}</styleUrl>`,
       `      <Point><coordinates>${place.lng},${place.lat}</coordinates></Point>`,
       `    </Placemark>`,
     );
@@ -105,7 +98,7 @@ export function exportListGeoJson(list: List, places: Place[]): string {
 export function exportListGpx(list: List, places: Place[]): string {
   const lines: string[] = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<gpx version="1.1" creator="Placemarks" xmlns="http://www.topografix.com/GPX/1/1">`,
+    `<gpx version="1.1" creator="Psst" xmlns="http://www.topografix.com/GPX/1/1">`,
     `  <metadata>`,
     `    <name>${xmlEscape(list.name)}</name>`,
   ];

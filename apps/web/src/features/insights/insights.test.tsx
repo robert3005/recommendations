@@ -4,7 +4,7 @@
  * reviews — and a library place joins its insights by the Google feature id
  * in its googleUrl. The panel shows classification results, never review text.
  */
-import type { PlaceProfile } from "@placemarks/domain";
+import type { PlaceProfile } from "@psst/domain";
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { InsightsDb, setInsightsDb } from "./db";

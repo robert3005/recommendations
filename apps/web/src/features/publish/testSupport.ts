@@ -14,7 +14,7 @@ import {
   type Publication,
   postTargetKey,
   publicationTargetKey,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { newId } from "../../lib/id";
 import type { PublishRepo } from "./publication";
 

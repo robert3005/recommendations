@@ -4,7 +4,7 @@
  * tags and warnings. Reviews themselves never render — only what was learned
  * from them. Drawn in ink and hairlines: the eight accents stay with lists.
  */
-import { type PlaceProfile, vocabLabel } from "@placemarks/domain";
+import { type PlaceProfile, vocabLabel } from "@psst/domain";
 import { DerivedTag } from "../library/TagChip";
 import type { PlaceSourceRow } from "./db";
 

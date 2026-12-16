@@ -1,4 +1,4 @@
-# @placemarks/harvester
+# @psst/harvester
 
 Downloads Google Maps place facts and reviews into the local harvest dataset, as private input
 for review classification. See [spec/src/harvest.md](../../spec/src/harvest.md) for the design
@@ -9,7 +9,7 @@ and `packages/schemas/src/harvest.ts` for the dataset contract.
 - Node 22+ and pnpm (`pnpm install` at the repo root)
 - Docker, for the self-hosted scraper ([gosom/google-maps-scraper](https://github.com/gosom/google-maps-scraper),
   pinned to `v1.19.0`). The first run pulls the image and a browser into the
-  `placemarks-gosom-cache` volume. Or pass `--gosom-bin` with a locally built binary.
+  `psst-gosom-cache` volume. Or pass `--gosom-bin` with a locally built binary.
 
 ## Usage
 
@@ -23,13 +23,15 @@ pnpm harvest refresh --max-age 30
 pnpm harvest status
 ```
 
-Data goes to `~/placemarks-data` (or `$PLACEMARKS_DATA`, or `--data-dir`).
+Data goes to `~/psst-data` (or `$PSST_DATA`, or `--data-dir`).
+Both the harvester and classifier also recognise the previous `$PLACEMARKS_DATA`
+setting and use an existing `~/placemarks-data` directory until you create `~/psst-data` or specify a path.
 
 ## SerpApi (full review history)
 
 ```sh
-mkdir -p ~/.config/placemarks && install -m 600 /dev/null ~/.config/placemarks/serpapi-key
-$EDITOR ~/.config/placemarks/serpapi-key        # paste the key; or export SERPAPI_KEY
+mkdir -p ~/.config/psst && install -m 600 /dev/null ~/.config/psst/serpapi-key
+$EDITOR ~/.config/psst/serpapi-key        # paste the key; or export SERPAPI_KEY
 pnpm harvest takeout takeout.zip --provider serpapi --max-reviews 50
 ```
 

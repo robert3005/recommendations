@@ -1,5 +1,5 @@
 {
-  "name": "@placemarks/tiles-service",
+  "name": "@psst/tiles-service",
   "private": true,
   "version": "0.0.0",
   "type": "module",

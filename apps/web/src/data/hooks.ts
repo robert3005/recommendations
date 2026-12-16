@@ -11,7 +11,7 @@ import type {
   PostTarget,
   Publication,
   SavedView,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { liveQuery } from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";

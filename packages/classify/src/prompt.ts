@@ -12,7 +12,7 @@ import {
   RED_FLAGS,
   type ReviewInput,
   VIBES,
-} from "@placemarks/domain";
+} from "@psst/domain";
 
 export const PROMPT_VERSION = "2026-11-21.2";
 

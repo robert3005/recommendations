@@ -12,7 +12,7 @@
  * fires one fire-and-forget enrichment pass (stubbed here; its own contract
  * lives in enrichment.test.ts).
  */
-import type { List, Place } from "@placemarks/domain";
+import type { List, Place } from "@psst/domain";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";

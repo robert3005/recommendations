@@ -6,7 +6,7 @@
  * already-member, and the name-proximity conflict, which prompts the user
  * rather than merging silently.
  */
-import type { List, Place } from "@placemarks/domain";
+import type { List, Place } from "@psst/domain";
 import { useState } from "react";
 import { useRepo } from "../../data/RepoContext";
 import type { AddResult, AddSource } from "../../data/repo";

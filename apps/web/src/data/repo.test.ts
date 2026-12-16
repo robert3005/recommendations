@@ -5,8 +5,8 @@
  * space, the teardown refusals, post-target
  * immutability, and the id-preserving library archive round trip.
  */
-import type { List, ListEntry, Place, Post, Publication } from "@placemarks/domain";
-import { markerKey, rankBetween } from "@placemarks/domain";
+import type { List, ListEntry, Place, Post, Publication } from "@psst/domain";
+import { markerKey, rankBetween } from "@psst/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   type AddResult,
@@ -922,7 +922,7 @@ describe("library archive", () => {
     };
     const archive: LibraryArchive = {
       v: 1,
-      kind: "placemarks-library",
+      kind: "psst-library",
       exportedAt: LATER,
       places: [],
       lists: [incoming],
@@ -986,7 +986,7 @@ describe("archive shape", () => {
   it("names its format and version", async () => {
     const archive = await repo.exportLibrary({ includeCredentials: false });
     expect(archive.v).toBe(1);
-    expect(archive.kind).toBe("placemarks-library");
+    expect(archive.kind).toBe("psst-library");
     expect(Date.parse(archive.exportedAt)).not.toBeNaN();
   });
 });

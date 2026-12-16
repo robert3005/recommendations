@@ -7,7 +7,7 @@
 
 import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
-import { PlacemarksDb } from "./db";
+import { PsstDb } from "./db";
 
 let counter = 0;
 let name = "";
@@ -43,7 +43,7 @@ describe("stale dev database", () => {
   it("opening flushes old rows and provides every new store", async () => {
     await seedOldDatabase(name);
 
-    const db = new PlacemarksDb(name);
+    const db = new PsstDb(name);
     await db.open();
 
     // Old-shape rows are gone — nothing can reach a marker without a shape.
@@ -65,7 +65,7 @@ describe("stale dev database", () => {
   });
 
   it("a fresh database opens straight at the current version", async () => {
-    const db = new PlacemarksDb(name);
+    const db = new PsstDb(name);
     await db.open();
     expect(await db.lists.count()).toBe(0);
     await db.lists.put({
@@ -112,7 +112,7 @@ describe("stale dev database", () => {
     });
     v4.close();
 
-    const db = new PlacemarksDb(name);
+    const db = new PsstDb(name);
     await db.open();
     expect(await db.places.get("good")).toMatchObject({ stars: 3, updatedAt: at });
     expect(await db.places.get("fav")).toMatchObject({ stars: 5 });

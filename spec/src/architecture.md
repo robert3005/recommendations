@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Placemarks is a client-only web application plus one small share service. Everything the user
+Psst is a client-only web application plus one small share service. Everything the user
 edits lives in the browser; the service holds published documents and nothing else.
 
 ## Shape of the system

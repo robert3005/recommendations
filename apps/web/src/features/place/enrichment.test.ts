@@ -3,7 +3,7 @@
  * only missing fields, one attempt per place per session, and Wikipedia is
  * strictly the fallback behind the element's own tags.
  */
-import type { Place } from "@placemarks/domain";
+import type { Place } from "@psst/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { enrichPlace, resetEnrichmentAttempts } from "./enrichment";
 

@@ -9,7 +9,7 @@
  * Both can be static labels or toggle buttons (filters); the shape and fill
  * carry the difference, not colour alone.
  */
-import { vocabLabel } from "@placemarks/domain";
+import { vocabLabel } from "@psst/domain";
 import type { ReactNode } from "react";
 
 interface ChipProps {

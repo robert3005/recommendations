@@ -7,14 +7,14 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 
 test("a production build rejects a case-variant development provider host", () => {
-  const outDir = mkdtempSync(join(tmpdir(), "placemarks-case-demo-provider-"));
+  const outDir = mkdtempSync(join(tmpdir(), "psst-case-demo-provider-"));
   const env: Record<string, string | undefined> = {
     ...process.env,
     NODE_ENV: "production",
     VITE_MAP_STYLE_URL: "https://TILES.OPENFREEMAP.ORG/styles/bright",
     VITE_OSM_API_URL: "https://osm.production.example",
   };
-  delete env.PLACEMARKS_STORYBOOK;
+  delete env.PSST_STORYBOOK;
 
   try {
     const result = spawnSync(

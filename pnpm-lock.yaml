@@ -29,10 +29,10 @@ importers:
       '@fontsource/vt323':
         specifier: ^5.3.0
         version: 5.3.0
-      '@placemarks/domain':
+      '@psst/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@placemarks/schemas':
+      '@psst/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
       '@protomaps/basemaps':
@@ -90,7 +90,7 @@ importers:
         specifier: ^5.0.2
         version: 5.0.14(@types/react@19.2.17)(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))
     devDependencies:
-      '@placemarks/share-service':
+      '@psst/share-service':
         specifier: workspace:*
         version: link:../../services/share
       '@playwright/test':
@@ -177,10 +177,10 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.11.0
         version: 1.11.0(zod@4.4.3)
-      '@placemarks/domain':
+      '@psst/domain':
         specifier: workspace:*
         version: link:../domain
-      '@placemarks/schemas':
+      '@psst/schemas':
         specifier: workspace:*
         version: link:../schemas
       tsx:
@@ -230,19 +230,19 @@ importers:
 
   services/share:
     dependencies:
-      '@placemarks/classify':
+      '@psst/classify':
         specifier: workspace:*
         version: link:../../packages/classify
-      '@placemarks/domain':
+      '@psst/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@placemarks/harvester':
+      '@psst/harvester':
         specifier: workspace:*
         version: link:../../tools/harvester
-      '@placemarks/schemas':
+      '@psst/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
-      '@placemarks/service-kit':
+      '@psst/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
       hono:
@@ -277,10 +277,10 @@ importers:
 
   tools/harvester:
     dependencies:
-      '@placemarks/domain':
+      '@psst/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@placemarks/schemas':
+      '@psst/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
       fflate:

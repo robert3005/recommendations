@@ -5,7 +5,7 @@
  * camera move from it. Routes that leave the viewport unchanged (settings)
  * simply never publish.
  */
-import type { ListMarker } from "@placemarks/domain";
+import type { ListMarker } from "@psst/domain";
 import { useEffect } from "react";
 import { create } from "zustand";
 

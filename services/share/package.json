@@ -1,5 +1,5 @@
 {
-  "name": "@placemarks/share-service",
+  "name": "@psst/share-service",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -14,11 +14,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@placemarks/classify": "workspace:*",
-    "@placemarks/domain": "workspace:*",
-    "@placemarks/harvester": "workspace:*",
-    "@placemarks/schemas": "workspace:*",
-    "@placemarks/service-kit": "workspace:*",
+    "@psst/classify": "workspace:*",
+    "@psst/domain": "workspace:*",
+    "@psst/harvester": "workspace:*",
+    "@psst/schemas": "workspace:*",
+    "@psst/service-kit": "workspace:*",
     "hono": "^4.6.0"
   },
   "devDependencies": {

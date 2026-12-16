@@ -1,6 +1,6 @@
 # Review Insights
 
-Placemarks reads what other people wrote about a place and shows what was learned from it: a short
+Psst reads what other people wrote about a place and shows what was learned from it: a short
 summary, aspect scores, the dishes people order, price, tags and warnings, plus the place's photos.
 Reviews are **input only**. The app never displays review text; it displays classification results.
 
@@ -41,7 +41,7 @@ November 2026). The service uses API keys.
 ### Local
 
 The harvester (see the harvest chapter) writes one folder per place under
-`~/placemarks-data/places/<dir>/` with `place.json`, `reviews.jsonl` and `photos.jsonl`. The
+`~/psst-data/places/<dir>/` with `place.json`, `reviews.jsonl` and `photos.jsonl`. The
 local classify command reads those files and writes its results beside them:
 
 | File | Written by | Read by the app |
@@ -54,8 +54,8 @@ local classify command reads those files and writes its results beside them:
 | `profile.<classifier>.json` | classify | no (comparison runs) |
 
 ```sh
-pnpm --filter @placemarks/classify classify run [--with haiku|jev|luna] [--place KEY]
-pnpm --filter @placemarks/classify classify compare --with haiku,luna
+pnpm --filter @psst/classify classify run [--with haiku|jev|luna] [--place KEY]
+pnpm --filter @psst/classify classify compare --with haiku,luna
 ```
 
 Settings → Review insights loads that folder. This route stays for comparison runs, other

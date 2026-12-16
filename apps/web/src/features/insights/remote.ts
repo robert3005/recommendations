@@ -9,13 +9,14 @@
  * The access key is the operator's: it lives in this browser's local storage
  * only, never in the library, sync or anything published.
  */
-import type { Place, PlaceProfile } from "@placemarks/domain";
+import type { Place, PlaceProfile } from "@psst/domain";
 import { useSyncExternalStore } from "react";
 import { SHARE_API_URL } from "../../config";
 import { type InsightsDb, insightsDb, type PhotoRow, type PlaceSourceRow } from "./db";
 import { placeSourceKey } from "./hooks";
 
-const KEY_STORAGE = "placemarks.insightsAccessKey";
+const KEY_STORAGE = "psst.insightsAccessKey";
+const OLD_KEY_STORAGE = "placemarks.insightsAccessKey";
 
 // Keep the current tab usable when the browser blocks storage. An empty
 // fallback also masks an older key when removing it from storage failed.
@@ -24,7 +25,10 @@ let temporaryKey: string | undefined;
 export function readAccessKey(): string | undefined {
   if (temporaryKey !== undefined) return temporaryKey || undefined;
   try {
-    return localStorage.getItem(KEY_STORAGE)?.trim() || undefined;
+    return (
+      (localStorage.getItem(KEY_STORAGE) ?? localStorage.getItem(OLD_KEY_STORAGE))?.trim() ||
+      undefined
+    );
   } catch {
     return undefined;
   }
@@ -34,6 +38,7 @@ export function saveAccessKey(key: string): boolean {
   try {
     if (key.trim()) localStorage.setItem(KEY_STORAGE, key.trim());
     else localStorage.removeItem(KEY_STORAGE);
+    localStorage.removeItem(OLD_KEY_STORAGE);
     temporaryKey = undefined;
   } catch {
     temporaryKey = key.trim();

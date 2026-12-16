@@ -19,8 +19,8 @@
  * above). Offline both fail politely — nothing queues; the user retries
  * online (spec/src/interop.md).
  */
-import type { GeocoderCandidate, OsmRef, PlaceFacets } from "@placemarks/domain";
-import { matchesFilter, parsePastedLink, placeKindLine } from "@placemarks/domain";
+import type { GeocoderCandidate, OsmRef, PlaceFacets } from "@psst/domain";
+import { matchesFilter, parsePastedLink, placeKindLine } from "@psst/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLists } from "../../data/hooks";

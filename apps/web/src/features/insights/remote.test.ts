@@ -58,6 +58,23 @@ afterEach(() => {
 });
 
 describe("fetchPlaceInsights", () => {
+  it("reads an old access key and clears it when the owner removes it", () => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (name: string) => storage.get(name) ?? null,
+      removeItem: (name: string) => storage.delete(name),
+      setItem: (name: string, value: string) => storage.set(name, value),
+    });
+    saveAccessKey(""); // Clear the test fixture’s in-memory key before simulating a returning user.
+    storage.set("placemarks.insightsAccessKey", "previous");
+    expect(readAccessKey()).toBe("previous");
+    saveAccessKey("new");
+    expect(storage.get("psst.insightsAccessKey")).toBe("new");
+    expect(storage.has("placemarks.insightsAccessKey")).toBe(false);
+    saveAccessKey("");
+    expect(readAccessKey()).toBeUndefined();
+  });
+
   it("keeps the key for the current page when the browser blocks storage", () => {
     vi.stubGlobal("localStorage", undefined);
     expect(saveAccessKey("  temporary  ")).toBe(false);

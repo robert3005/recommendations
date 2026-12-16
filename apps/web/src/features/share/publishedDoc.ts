@@ -4,11 +4,7 @@
  * was published — no OSM resolution, no import. 404, 410, and network failure
  * are distinct, designed states, never a blank page.
  */
-import {
-  type PublishedList,
-  type PublishedPost,
-  parsePublishedDocument,
-} from "@placemarks/schemas";
+import { type PublishedList, type PublishedPost, parsePublishedDocument } from "@psst/schemas";
 import { shareDocumentUrl } from "./shareUrl";
 
 export type ViewerFailure = "gone" | "not-found" | "unreachable";

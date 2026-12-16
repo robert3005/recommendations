@@ -32,6 +32,20 @@ test.describe("offline shell", () => {
     // affordance + search field), map (precached local style),
     // attribution.
     await expect(page.getByTestId("home-link")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Psst", exact: true })).toHaveJSProperty(
+      "naturalWidth",
+      320,
+    );
+    const icons = await page.evaluate(async () => {
+      const manifest = await (await fetch("/manifest.webmanifest")).json();
+      return Promise.all(
+        manifest.icons.map(async ({ src }: { src: string }) => {
+          const response = await fetch(src);
+          return response.ok ? response.headers.get("content-type")?.split(";")[0] : null;
+        }),
+      );
+    });
+    expect(icons).toEqual(["image/png", "image/png", "image/svg+xml"]);
     await expect(page.getByTestId("add-place-field")).toBeVisible();
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
     await expect(page.getByTestId("map-attribution")).toContainText("© OpenStreetMap contributors");

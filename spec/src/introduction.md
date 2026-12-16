@@ -1,6 +1,6 @@
 # Introduction
 
-**Placemarks** is a personal atlas: import the places you've saved elsewhere, curate them into
+**Psst** is a personal atlas: import the places you've saved elsewhere, curate them into
 marked lists, write posts about the places and lists, and publish any list or post as a
 read-only page. Everything is edited locally; publishing is the only remote act.
 
@@ -11,7 +11,7 @@ the map at once and stay legible. **Posts** are Markdown articles about one list
 written and read beside a map of the places they cover. When something is worth showing, the
 owner publishes it as a hosted read-only page and hands out the link.
 
-Placemarks is deliberately not a places platform. There is no social feed, no review scraping,
+Psst is deliberately not a places platform. There is no social feed, no review scraping,
 and no attempt to replicate Google Places — just import, curation, editorial, and a share link.
 
 ## Principles

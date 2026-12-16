@@ -14,7 +14,7 @@ import type {
   Place,
   Post,
   PostTarget,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import {
   assignMarker,
   distanceMeters,
@@ -22,7 +22,7 @@ import {
   normalizeName,
   osmRefKey,
   postTargetKey,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { strToU8, zipSync } from "fflate";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AddOptions, AddResult, AddSource, LocalRepository } from "../../data/repo";

@@ -18,8 +18,8 @@
  */
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { PlaceProfile, ReviewAnalysis, ReviewInput } from "@placemarks/domain";
-import { harvestReviewSchema, placeSnapshotSchema } from "@placemarks/schemas";
+import type { PlaceProfile, ReviewAnalysis, ReviewInput } from "@psst/domain";
+import { harvestReviewSchema, placeSnapshotSchema } from "@psst/schemas";
 import type { ReviewClassifier } from "./classifiers/types";
 import { type ClassifyOptions, classifyPlace } from "./pipeline";
 

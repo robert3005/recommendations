@@ -4,7 +4,7 @@
  * results and the map's pins are the same filter, always. Saved views persist
  * a filter in the repository; this store only holds the one being edited.
  */
-import { compactFilter, type PlaceFilter } from "@placemarks/domain";
+import { compactFilter, type PlaceFilter } from "@psst/domain";
 import { create } from "zustand";
 
 interface LibraryState {

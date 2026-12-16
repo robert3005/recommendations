@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 /**
- * placemarks-harvest — download Google Maps place facts and reviews into the
+ * psst-harvest — download Google Maps place facts and reviews into the
  * local harvest dataset (spec/src/harvest.md).
  *
  *   pnpm harvest takeout ~/Downloads/takeout.zip
@@ -13,14 +13,15 @@ import { readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { defaultDataDir } from "../../harvestDataDir";
 import { type RunSettings, runHarvest, summarize } from "./harvest";
 import { DEFAULT_GOSOM_IMAGE, gosomProvider } from "./providers/gosom";
 import { serpApiProvider } from "./providers/serpapi";
 import type { HarvestInput, HarvestOptions, Provider, SearchArea } from "./providers/types";
-import { defaultDataDir, HarvestStore } from "./store";
+import { HarvestStore } from "./store";
 import { inputsFromTakeoutFile } from "./takeout";
 
-const USAGE = `Usage: placemarks-harvest <command> [args] [options]
+const USAGE = `Usage: psst-harvest <command> [args] [options]
 
 Commands:
   takeout <file>...      Harvest every Google place in a Takeout .zip, Saved-list .csv,
@@ -34,7 +35,7 @@ Options:
   --provider <name>      gosom (default: free, self-hosted, ~5 reviews per place) or
                          serpapi (paid: pages through full review history)
   --max-reviews <n>      serpapi: most reviews per place, default 50 (~1 credit per 20)
-  --data-dir <dir>       Dataset location (default: $PLACEMARKS_DATA or ~/placemarks-data)
+  --data-dir <dir>       Dataset location (default: $PSST_DATA or ~/psst-data)
   --geo <lat,lng>        Search around this point            (search)
   --radius <meters>      Search radius, default 2000           (search)
   --bbox <minLat,minLng,maxLat,maxLng>  Grid search inside a box (search)
@@ -50,14 +51,20 @@ Options:
   --dry-run              Show what would be fetched, fetch nothing
   -h, --help
 
-SerpApi key: $SERPAPI_KEY, or the file ~/.config/placemarks/serpapi-key (keep it chmod 600).
+SerpApi key: $SERPAPI_KEY, or the file ~/.config/psst/serpapi-key (keep it chmod 600).
 `;
 
 async function serpApiKey(): Promise<string> {
   const fromEnv = process.env.SERPAPI_KEY?.trim();
   if (fromEnv) return fromEnv;
-  const file = path.join(os.homedir(), ".config", "placemarks", "serpapi-key");
-  const fromFile = (await readFile(file, "utf8").catch(() => "")).trim();
+  const config = path.join(os.homedir(), ".config");
+  const file = path.join(config, "psst", "serpapi-key");
+  const fromFile = (
+    await readFile(file, "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+      return readFile(path.join(config, "placemarks", "serpapi-key"), "utf8").catch(() => "");
+    })
+  ).trim();
   if (!fromFile) fail(`--provider serpapi needs $SERPAPI_KEY or a key in ${file}`);
   return fromFile;
 }

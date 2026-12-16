@@ -22,7 +22,7 @@ import {
   type PlaceFilter,
   placeKindLine,
   tagCounts,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useListPreviews, useViews } from "../../data/hooks";

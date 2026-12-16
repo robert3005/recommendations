@@ -2,7 +2,7 @@
  * The owner's star rating (spec/src/design.md §Tags): five ink stars, filled
  * in half steps, the unfilled part drawn faint so the scale is always visible.
  */
-import { formatStars, STAR_VALUES } from "@placemarks/domain";
+import { formatStars, STAR_VALUES } from "@psst/domain";
 import { type KeyboardEvent, type PointerEvent, useState } from "react";
 
 /** One star, filled 0, ½ or whole. */

@@ -1,5 +1,5 @@
 /** The repository's pure decisions — no database required to state or test. */
-import type { ListEntry, Place } from "@placemarks/domain";
+import type { ListEntry, Place } from "@psst/domain";
 import { describe, expect, it } from "vitest";
 import {
   duplicateEntryIds,

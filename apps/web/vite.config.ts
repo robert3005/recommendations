@@ -50,7 +50,7 @@ function basemapPreconnect(urls: (string | undefined)[]): Plugin {
     ),
   ];
   return {
-    name: "placemarks-basemap-preconnect",
+    name: "psst-basemap-preconnect",
     transformIndexHtml: () =>
       origins.map((href) => ({
         tag: "link",
@@ -70,7 +70,7 @@ function basemapPreconnect(urls: (string | undefined)[]): Plugin {
  */
 function lowPriorityMapPreload(): Plugin {
   return {
-    name: "placemarks-map-preload",
+    name: "psst-map-preload",
     apply: "build",
     transformIndexHtml(_html, ctx) {
       const bundle = ctx.bundle;
@@ -95,7 +95,7 @@ function lowPriorityMapPreload(): Plugin {
 export default defineConfig(({ command, mode }) => {
   const hintEnv = { ...process.env, ...loadEnv(mode, process.cwd(), "VITE_") };
   // Storybook's static build is a component workshop, never a deployment.
-  if (command === "build" && mode === "production" && !process.env.PLACEMARKS_STORYBOOK) {
+  if (command === "build" && mode === "production" && !process.env.PSST_STORYBOOK) {
     const env = loadEnv(mode, process.cwd(), "VITE_");
     const providerValue = (key: string) => env[key] ?? process.env[key];
     // Search defaults to Stadia Maps and needs no variable; an overriding
@@ -154,11 +154,11 @@ export default defineConfig(({ command, mode }) => {
       );
     }
     // A personal test deployment is a development configuration
-    // (spec/src/data-sources.md): PLACEMARKS_TEST_DEPLOY=1 lets search and
+    // (spec/src/data-sources.md): PSST_TEST_DEPLOY=1 lets search and
     // lookup use the public OSM API there, at development volumes.
     // The basemap never qualifies, and the flag is a build-time variable that
     // never reaches the client.
-    const testDeploy = process.env.PLACEMARKS_TEST_DEPLOY === "1";
+    const testDeploy = process.env.PSST_TEST_DEPLOY === "1";
     const demoGeocoderVars = new Set(["VITE_OSM_API_URL"]);
     const demo = requiredProviderVars.filter(
       (key) =>
@@ -167,7 +167,7 @@ export default defineConfig(({ command, mode }) => {
     );
     if (testDeploy) {
       console.warn(
-        "PLACEMARKS_TEST_DEPLOY=1: lookup may use the public OSM API — " +
+        "PSST_TEST_DEPLOY=1: lookup may use the public OSM API — " +
           "test deployments only, never production.",
       );
     }
@@ -196,18 +196,22 @@ export default defineConfig(({ command, mode }) => {
         // Cached app shell so an already-opened installation launches offline (Phase 0).
         workbox: {
           // json included so a locally-served style (e.g. the e2e fixture) renders offline.
-          globPatterns: ["**/*.{js,css,html,svg,woff2,json}"],
+          globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,woff2,json}"],
           // Never cache map tiles or OSM services — provider policies forbid bulk caching.
           runtimeCaching: [],
         },
         manifest: {
-          name: "Placemarks",
-          short_name: "Placemarks",
+          name: "Psst",
+          short_name: "Psst",
           description: "Your personal map of places, built on OpenStreetMap.",
           theme_color: "#FCFCF9",
           background_color: "#FCFCF9",
           display: "standalone",
-          icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+          icons: [
+            { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "icon-512.png", sizes: "512x512", type: "image/png" },
+            { src: "icon.svg", sizes: "any", type: "image/svg+xml" },
+          ],
         },
       }),
     ],

@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { PlaceSnapshot } from "@placemarks/schemas";
+import type { PlaceSnapshot } from "@psst/schemas";
 import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type RunSettings, runHarvest, summarize } from "./harvest";

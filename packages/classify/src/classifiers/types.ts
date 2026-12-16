@@ -1,4 +1,4 @@
-import type { PlaceProfile, ReviewInput } from "@placemarks/domain";
+import type { PlaceProfile, ReviewInput } from "@psst/domain";
 import type { ReviewExtraction, SummaryOutput } from "../schema";
 
 /**

@@ -1,7 +1,7 @@
 # Sharing & Publishing
 
 Every list and every post can be published as a read-only public page. Publishing is the only
-remote act in Placemarks: all editing is local, and nothing is public until its owner presses
+remote act in Psst: all editing is local, and nothing is public until its owner presses
 Publish. A published page is then **live** — it follows its source, each change a new version —
 unless the owner switches it to manual. No account exists on either side — the owner holds a
 per-publication secret, and a reader just follows a link.

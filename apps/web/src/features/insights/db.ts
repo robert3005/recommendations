@@ -7,7 +7,7 @@
  * library so the archive, the repository invariants and publishing never
  * touch it. Review text is never loaded into the browser.
  */
-import type { PlaceProfile } from "@placemarks/domain";
+import type { PlaceProfile } from "@psst/domain";
 import Dexie, { type EntityTable } from "dexie";
 
 /** place.json, reduced to what the card shows. */
@@ -48,6 +48,7 @@ export class InsightsDb extends Dexie {
   photos!: EntityTable<PhotoRow, "id">;
   placeProfiles!: EntityTable<ProfileRow, "sourcePlaceKey">;
 
+  // Keep the on-device database name stable across the Psst rename.
   constructor(name = "placemarks-reviews") {
     super(name);
     this.version(1).stores({

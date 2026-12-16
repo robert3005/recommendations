@@ -26,7 +26,7 @@ import {
   slugCandidates,
   slugFromTitle,
   stableStringify,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { SHARE_API_URL } from "../../config";
 import { nowIso } from "../../lib/time";
 import { shareDocumentUrl } from "../share/shareUrl";
@@ -396,7 +396,7 @@ async function publishDocument(
   }
 
   // Keep the validation schemas off the initial app load.
-  const { RESERVED_SLUGS } = await import("@placemarks/schemas");
+  const { RESERVED_SLUGS } = await import("@psst/schemas");
   const token = newEditorToken();
   const base = slugFromTitle(doc.title);
   for (const candidate of slugCandidates(base)) {

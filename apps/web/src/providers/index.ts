@@ -7,7 +7,7 @@
  * production build fails closed at build time (vite.config.ts) when pointed
  * at it.
  */
-import type { GeocoderCandidate, OsmRef } from "@placemarks/domain";
+import type { GeocoderCandidate, OsmRef } from "@psst/domain";
 import { OsmApiGeocoder } from "./osmApi";
 import { type PlaceSuggestion, StadiaGeocoder } from "./stadia";
 

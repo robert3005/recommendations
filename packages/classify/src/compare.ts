@@ -3,7 +3,7 @@
  * choosing between Haiku, Jev and Luna. Jev extracts no dishes, so dish
  * agreement is reported only when both sides produced dishes.
  */
-import { ASPECTS, type ReviewAnalysis } from "@placemarks/domain";
+import { ASPECTS, type ReviewAnalysis } from "@psst/domain";
 
 export interface Agreement {
   a: string;

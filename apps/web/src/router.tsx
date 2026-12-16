@@ -16,6 +16,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef } from "react";
+import wordmark from "./assets/psst.webp";
 import { useReviewingCount } from "./data/hooks";
 import { ListsPage } from "./features/lists/ListsPage";
 import { PlaceColumn, PlaceSheet } from "./features/place/PlaceSheet";
@@ -79,6 +80,18 @@ const CHROME_BUTTON =
 
 export function isPublicViewerPath(pathname: string): boolean {
   return pathname.startsWith("/l/") || pathname.startsWith("/p/");
+}
+
+function Wordmark() {
+  return (
+    <img
+      src={wordmark}
+      alt="Psst"
+      width={80}
+      height={32}
+      className="h-auto w-16 shrink-0 md:w-20"
+    />
+  );
 }
 
 function RootLayout() {
@@ -182,28 +195,20 @@ function RootLayout() {
         <header className="relative flex shrink-0 items-center gap-2 border-b border-hairline px-3 py-2.5 md:px-4">
           {readOnly ? (
             <div
-              className="min-w-0 flex-1 font-display text-sm font-medium text-ink"
+              className="flex min-w-0 flex-1 items-center gap-3 font-display text-sm font-medium text-ink"
               data-testid="public-readonly-chrome"
             >
-              Placemarks · Shared page
+              <Wordmark /> Shared page
             </div>
           ) : (
             <>
               <Link
                 to="/"
                 data-testid="home-link"
-                aria-label="Placemarks — home"
-                className="shrink-0 font-display text-[15px] font-semibold tracking-tight text-ink"
+                aria-label="Psst — home"
+                className="flex min-h-8 shrink-0 items-center"
               >
-                {/* The phone gives the width to search: the wordmark shrinks
-                    to its initial (spec/src/map-view.md §The grammar). */}
-                <span
-                  aria-hidden="true"
-                  className="flex size-7 items-center justify-center rounded-pill bg-ink text-paper md:hidden"
-                >
-                  P
-                </span>
-                <span className="hidden md:inline">Placemarks</span>
+                <Wordmark />
               </Link>
               <div className="min-w-0 flex-1">
                 <AddPlaceField onShowAll={() => void appRouter.navigate({ to: "/" })} />

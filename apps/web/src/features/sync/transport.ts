@@ -8,7 +8,7 @@ import {
   type SyncRow,
   syncPullResponseSchema,
   syncPushResponseSchema,
-} from "@placemarks/schemas";
+} from "@psst/schemas";
 import { SHARE_API_URL } from "../../config";
 import type { LibraryKeys } from "./crypto";
 

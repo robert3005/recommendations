@@ -5,7 +5,7 @@
  * reviews to fetch for them. The web importer (apps/web/src/features/interop)
  * stays the way places enter the library; this only decides what to harvest.
  */
-import { googleFeatureId } from "@placemarks/domain";
+import { googleFeatureId } from "@psst/domain";
 import { strFromU8, unzipSync } from "fflate";
 import Papa from "papaparse";
 import type { HarvestInput } from "./providers/types";

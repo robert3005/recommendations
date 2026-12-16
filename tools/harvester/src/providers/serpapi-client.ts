@@ -12,14 +12,14 @@
  *   engine=google_maps&type=place&data=!4m5!3m4!1s<data_id>!8m2!3d<lat>!4d<lng>
  *   engine=google_maps_reviews&data_id=…&sort_by=newestFirst&next_page_token=…
  */
-import { parsePastedLink } from "@placemarks/domain";
+import { parsePastedLink } from "@psst/domain";
 import {
   type HarvestPhoto,
   type HarvestReview,
   type PlaceSnapshot,
   placeSnapshotSchema,
   sourcePlaceKeySchema,
-} from "@placemarks/schemas";
+} from "@psst/schemas";
 import {
   isHttpUrl,
   nonEmpty,

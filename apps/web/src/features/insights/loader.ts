@@ -1,11 +1,11 @@
 /**
  * Loads the classify command's output into the insights store. The user
- * picks the data folder (`~/placemarks-data`); for every place folder we read
+ * picks the data folder (`~/psst-data`); for every place folder we read
  * place.json, photos.jsonl (plus any local photo files it names) and
  * profile.json. reviews.jsonl and analyses.*.jsonl are never read: the app
  * shows classification results, not reviews.
  */
-import type { PlaceProfile } from "@placemarks/domain";
+import type { PlaceProfile } from "@psst/domain";
 import { type InsightsDb, insightsDb, type PhotoRow, type PlaceSourceRow } from "./db";
 
 export interface LoadSummary {

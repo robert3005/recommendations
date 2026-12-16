@@ -3,7 +3,7 @@
  * §Markers): a shape row, then that shape in the eight accents; worn pairs
  * are disabled, the current selection always stays choosable.
  */
-import { ACCENT_COLORS, MARKER_SHAPES } from "@placemarks/domain";
+import { ACCENT_COLORS, MARKER_SHAPES } from "@psst/domain";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

@@ -5,7 +5,7 @@
  * Markdown textarea whose palette is the map (pin tap → mention at cursor),
  * with an Insert-post-link picker and an in-place preview.
  */
-import type { List, Place, Post } from "@placemarks/domain";
+import type { List, Place, Post } from "@psst/domain";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";

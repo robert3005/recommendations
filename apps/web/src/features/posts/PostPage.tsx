@@ -6,8 +6,8 @@
  * article to that place's mention. Cross-post links navigate to the target
  * post's own reading view.
  */
-import type { Place } from "@placemarks/domain";
-import { extractPostLinkIds, postTargetKey } from "@placemarks/domain";
+import type { Place } from "@psst/domain";
+import { extractPostLinkIds, postTargetKey } from "@psst/domain";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

@@ -4,7 +4,7 @@
  * Marker styling travels (KML style + simplestyle, shape name as a property);
  * ODbL attribution appears exactly when `osmRef` is present.
  */
-import type { List, Place } from "@placemarks/domain";
+import type { List, Place } from "@psst/domain";
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import {
@@ -63,16 +63,16 @@ describe("export writers", () => {
   <Document>
     <name>Lisbon &lt;trip&gt;</name>
     <description>Contains OSM-derived data © OpenStreetMap contributors, ODbL 1.0 (opendatacommons.org/licenses/odbl/1-0/)</description>
-    <Style id="placemarks-star"><IconStyle><color>ff4aa317</color></IconStyle></Style>
+    <Style id="psst-star"><IconStyle><color>ff4aa317</color></IconStyle></Style>
     <Placemark>
       <name>Café Central</name>
       <description>Rua Example 12, Lisboa</description>
-      <styleUrl>#placemarks-star</styleUrl>
+      <styleUrl>#psst-star</styleUrl>
       <Point><coordinates>-9.1394,38.7139</coordinates></Point>
     </Placemark>
     <Placemark>
       <name>Dropped pin</name>
-      <styleUrl>#placemarks-star</styleUrl>
+      <styleUrl>#psst-star</styleUrl>
       <Point><coordinates>-9.15,38.71</coordinates></Point>
     </Placemark>
   </Document>
@@ -139,7 +139,7 @@ describe("export writers", () => {
   it("GPX emits waypoints with an ODbL copyright block", () => {
     expect(exportListGpx(list, places)).toBe(
       `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Placemarks" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Psst" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Lisbon &lt;trip&gt;</name>
     <copyright author="OpenStreetMap contributors">

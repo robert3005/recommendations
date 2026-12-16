@@ -3,7 +3,7 @@
  * shape × accent pairs as solid filled glyphs, plus the numeral-badge variant
  * pairs wear beyond 64 live lists.
  */
-import { ACCENT_COLORS, MARKER_SHAPES } from "@placemarks/domain";
+import { ACCENT_COLORS, MARKER_SHAPES } from "@psst/domain";
 import type { Meta, StoryObj } from "@storybook/react";
 import { MarkerGlyph } from "./MarkerGlyph";
 

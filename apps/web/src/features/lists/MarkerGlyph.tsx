@@ -5,8 +5,8 @@
  * (spec/src/design.md §Markers). Beyond 64 live lists pairs repeat with a
  * small numeral badge as the deterministic variant.
  */
-import type { ListMarker } from "@placemarks/domain";
-import { MARKER_SHAPE_PATHS } from "@placemarks/domain";
+import type { ListMarker } from "@psst/domain";
+import { MARKER_SHAPE_PATHS } from "@psst/domain";
 
 export function MarkerGlyph({
   marker,

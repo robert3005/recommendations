@@ -5,7 +5,7 @@
  * file of the whole library, preserving all entity ids; editor tokens ride
  * along only on an explicit credentials-included export.
  */
-import { MARKER_SHAPES } from "@placemarks/domain";
+import { MARKER_SHAPES } from "@psst/domain";
 import { validCoords } from "../../data/decisions";
 import type { LibraryArchive, LocalRepository } from "../../data/repo";
 import { downloadText } from "../../lib/download";
@@ -17,8 +17,8 @@ const LAST_EXPORT_KEY = "archive.lastExportedAt";
 export function archiveFileName(now: string, includeCredentials: boolean): string {
   const day = now.slice(0, 10);
   return includeCredentials
-    ? `placemarks-library-${day}-WITH-CREDENTIALS.json`
-    : `placemarks-library-${day}.json`;
+    ? `psst-library-${day}-WITH-CREDENTIALS.json`
+    : `psst-library-${day}.json`;
 }
 
 export async function exportArchive(
@@ -44,20 +44,25 @@ export async function importArchiveFile(
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    throw new Error("not a Placemarks library archive — the file is not valid JSON");
+    throw new Error("not a Psst library archive — the file is not valid JSON");
   }
-  const archive = parsed as Partial<LibraryArchive>;
-  if (archive?.v !== 1 || archive.kind !== "placemarks-library") {
-    throw new Error("not a Placemarks library archive");
+  // The v1 payload is unchanged. Accept backups exported before the rename.
+  const archive = parsed as Partial<Omit<LibraryArchive, "kind">> & { kind?: string };
+  if (
+    archive?.v !== 1 ||
+    (archive.kind !== "psst-library" && archive.kind !== "placemarks-library")
+  ) {
+    throw new Error("not a Psst library archive");
   }
-  validateArchiveRows(archive as LibraryArchive);
-  return repo.importLibrary(archive as LibraryArchive, now);
+  const normalized = { ...archive, kind: "psst-library" } as LibraryArchive;
+  validateArchiveRows(normalized);
+  return repo.importLibrary(normalized, now);
 }
 
 const SHAPES = new Set<string>(MARKER_SHAPES);
 
 function malformed(what: string): never {
-  throw new Error(`not a valid Placemarks library archive — ${what}`);
+  throw new Error(`not a valid Psst library archive — ${what}`);
 }
 
 /**

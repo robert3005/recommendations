@@ -3,7 +3,7 @@
  * key gates every lookup, a cached answer is free, the daily budget caps
  * fetches, and the answer never carries review text.
  */
-import type { PlaceProfile } from "@placemarks/domain";
+import type { PlaceProfile } from "@psst/domain";
 import { describe, expect, it, vi } from "vitest";
 import { createShareApp } from "./app";
 import type { FetchedPlace, InsightsOptions } from "./insights";

@@ -52,7 +52,7 @@
    * The eight accents. Bright fills are for markers, toggles, and large type;
    * the -deep variants are the text-safe form — small text on paper (≈4.5:1)
    * — darkened against the light ground. The canonical fills live in
-   * @placemarks/domain ACCENT_COLORS; these tokens mirror them.
+   * @psst/domain ACCENT_COLORS; these tokens mirror them.
    */
   --color-accent-orange: #f97316;
   --color-accent-orange-deep: #b4500c;

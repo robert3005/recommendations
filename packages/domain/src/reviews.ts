@@ -11,7 +11,7 @@
 
 /**
  * The fields of a harvested review that classification and aggregation read.
- * The full on-disk shape (harvestReviewSchema) lives in @placemarks/schemas;
+ * The full on-disk shape (harvestReviewSchema) lives in @psst/schemas;
  * any row of it satisfies this.
  */
 export interface ReviewInput {

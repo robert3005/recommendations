@@ -7,7 +7,7 @@
  * fallback. All of it is best-effort and silent: a failure or being offline
  * changes nothing, and nothing queues.
  */
-import type { GeocoderCandidate, OsmRef, Place } from "@placemarks/domain";
+import type { GeocoderCandidate, OsmRef, Place } from "@psst/domain";
 import type { LocalRepository, PlaceFactsPatch } from "../../data/repo";
 import { wikipediaSummary } from "../../providers/wikipedia";
 

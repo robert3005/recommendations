@@ -5,7 +5,7 @@
  * targets that fall inside the post's projection — anything outside it is
  * plain text and has no pin to sync with.
  */
-import { extractMentionIds } from "@placemarks/domain";
+import { extractMentionIds } from "@psst/domain";
 
 /** Projected mention targets in body order, deduped. */
 export function activeMentionIds(body: string, projectedPlaceIds: ReadonlySet<string>): string[] {

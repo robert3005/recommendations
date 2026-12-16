@@ -3,7 +3,7 @@
  * writes to disk, what the web app imports, and what the review classifier
  * reads. One shape for all three, validated with these schemas.
  *
- * Layout under the data directory (default ~/placemarks-data):
+ * Layout under the data directory (default ~/psst-data):
  *
  *   manifest.json                       HarvestManifest
  *   places/<dir>/place.json             PlaceSnapshot (latest)

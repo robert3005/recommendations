@@ -12,8 +12,8 @@
  * The service therefore holds ciphertext under meaningless keys: it can
  * store and order a library, and cannot read one.
  */
-import type { SyncRecord, SyncTable } from "@placemarks/domain";
-import { SYNC_TABLES } from "@placemarks/domain";
+import type { SyncRecord, SyncTable } from "@psst/domain";
+import { SYNC_TABLES } from "@psst/domain";
 
 export interface LibraryKeys {
   libraryId: string;
@@ -22,6 +22,7 @@ export interface LibraryKeys {
   row: CryptoKey;
 }
 
+// Part of the v1 protocol. Changing this would break existing pairing codes.
 const SALT = new TextEncoder().encode("placemarks-sync-v1");
 const CODE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 

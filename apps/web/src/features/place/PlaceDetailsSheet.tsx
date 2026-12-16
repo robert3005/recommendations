@@ -15,7 +15,7 @@
  * semantics); RootLayout composes the desktop column — an <aside> vertical in
  * the shell's row, beside the notebook (spec/src/map-view.md §The grammar).
  */
-import { type Post, placeKindLine, tagCounts } from "@placemarks/domain";
+import { type Post, placeKindLine, tagCounts } from "@psst/domain";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLists, usePlaceView, usePlaceViews, usePostsFor } from "../../data/hooks";

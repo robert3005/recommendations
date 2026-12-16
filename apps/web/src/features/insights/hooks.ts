@@ -3,7 +3,7 @@
  * its insights by the Google feature id parsed from its `googleUrl` (the
  * harvest's sourcePlaceKey), or directly by placeId for attached sample data.
  */
-import { googleFeatureId, type Place } from "@placemarks/domain";
+import { googleFeatureId, type Place } from "@psst/domain";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo } from "react";
 import { insightsDb, type PhotoRow, type PlaceSourceRow, type ProfileRow } from "./db";

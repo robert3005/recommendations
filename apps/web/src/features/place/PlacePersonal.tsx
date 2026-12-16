@@ -5,7 +5,7 @@
  * from reviews live in the review section, drawn differently; here they are
  * only suggested, and become an own tag with one deliberate press.
  */
-import { normalizeTag, type Place, type PlaceStatus, vocabLabel } from "@placemarks/domain";
+import { normalizeTag, type Place, type PlaceStatus, vocabLabel } from "@psst/domain";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRepo } from "../../data/RepoContext";
 import { StarInput } from "../library/Stars";

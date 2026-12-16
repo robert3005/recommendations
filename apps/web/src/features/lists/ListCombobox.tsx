@@ -9,7 +9,7 @@
  * in front of it. Fully keyboard operable
  * (spec/src/map-view.md §Accessibility and failure).
  */
-import type { List } from "@placemarks/domain";
+import type { List } from "@psst/domain";
 import { useEffect, useId, useRef, useState } from "react";
 import { MarkerGlyph } from "./MarkerGlyph";
 

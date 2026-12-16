@@ -11,7 +11,7 @@ import {
   type PlaceFacets,
   type PlaceProfile,
   vocabLabel,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useMemo } from "react";
 import { usePlaceViews } from "../../data/hooks";

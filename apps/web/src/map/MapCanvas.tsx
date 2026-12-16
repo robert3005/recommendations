@@ -6,7 +6,7 @@
  * registered → mention insertion, otherwise selection). The last viewport and
  * the home toggles persist in the repository's `settings` store.
  */
-import { isEmptyFilter, matchesFilter } from "@placemarks/domain";
+import { isEmptyFilter, matchesFilter } from "@psst/domain";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRepo } from "../data/RepoContext";

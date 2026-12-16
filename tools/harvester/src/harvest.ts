@@ -5,8 +5,8 @@
  * interrupted run loses at most one batch and a re-run picks up the rest.
  */
 import { setTimeout as sleep } from "node:timers/promises";
-import { googleFeatureId } from "@placemarks/domain";
-import type { HarvestRun, HarvestRunItem } from "@placemarks/schemas";
+import { googleFeatureId } from "@psst/domain";
+import type { HarvestRun, HarvestRunItem } from "@psst/schemas";
 import type { HarvestInput, HarvestOptions, Provider, ProviderResult } from "./providers/types";
 import type { HarvestStore } from "./store";
 

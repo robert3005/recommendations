@@ -6,7 +6,7 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { PlaceProfile, ReviewInput } from "@placemarks/domain";
+import type { PlaceProfile, ReviewInput } from "@psst/domain";
 import {
   EXTRACTION_SYSTEM,
   extractionUserMessage,

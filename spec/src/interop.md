@@ -1,6 +1,6 @@
 # Import & Export
 
-Placemarks meets people where their places already live. Import brings saved places in from
+Psst meets people where their places already live. Import brings saved places in from
 Google Maps — one place via a pasted link, whole lists via Takeout, custom maps via My Maps KML —
 and export hands curated lists back out to Google Maps, Apple Maps, and the OSM ecosystem, as
 custom POI maps and as deep links. Both directions are explicit, file-shaped, repeatable actions.
@@ -57,7 +57,7 @@ The Note column is the user's own writing about a place, so it becomes the place
 place, so it needs no import provenance to enforce: a Note is taken only while the deduped place
 has no note; a place that already carries the same note is left alone, and one that carries a
 different note keeps it — the incoming Note is dropped and the import report says so. Re-import
-therefore changes nothing and never overwrites a note edited in Placemarks — local edits are
+therefore changes nothing and never overwrites a note edited in Psst — local edits are
 canon. (Until 2026-11-23 a Note became a place post, because a place had no note field.)
 
 ### Google My Maps via KML/KMZ

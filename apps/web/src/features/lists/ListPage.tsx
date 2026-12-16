@@ -8,13 +8,7 @@
  * list's posts (2026-07-26 — search-first chrome). The canvas shows the
  * list's places with the library dimmed.
  */
-import {
-  type List,
-  type ListEntry,
-  type Place,
-  type Post,
-  placeKindLine,
-} from "@placemarks/domain";
+import { type List, type ListEntry, type Place, type Post, placeKindLine } from "@psst/domain";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { useList, useListEntries, useLists, usePosts, usePostsFor } from "../../data/hooks";

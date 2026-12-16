@@ -5,8 +5,8 @@
  * marks, and reports gestures upward. No domain logic
  * lives here.
  */
-import type { BBox, ListMarker, MarkerShape } from "@placemarks/domain";
-import { MARKER_SHAPE_PATHS } from "@placemarks/domain";
+import type { BBox, ListMarker, MarkerShape } from "@psst/domain";
+import { MARKER_SHAPE_PATHS } from "@psst/domain";
 import type { FeatureCollection } from "geojson";
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";

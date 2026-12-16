@@ -43,7 +43,7 @@ replace an existing table's CHECK constraint.
 cd services/share
 # A random access key; paste the same value in the app under Settings → Review insights.
 openssl rand -base64 32 | tr '+/' '-_' | tr -d '=' | tee /dev/stderr | pnpm exec wrangler secret put INSIGHTS_ACCESS_KEY
-pnpm exec wrangler secret put SERPAPI_KEY < ~/.config/placemarks/serpapi-key
+pnpm exec wrangler secret put SERPAPI_KEY < ~/.config/psst/serpapi-key
 pnpm exec wrangler secret put ANTHROPIC_API_KEY   # paste the key when asked
 ```
 

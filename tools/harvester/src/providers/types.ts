@@ -1,9 +1,4 @@
-import type {
-  HarvestPhoto,
-  HarvestProvider,
-  HarvestReview,
-  PlaceSnapshot,
-} from "@placemarks/schemas";
+import type { HarvestPhoto, HarvestProvider, HarvestReview, PlaceSnapshot } from "@psst/schemas";
 
 /** One line of work: a Google Maps place URL, or a free-text search. */
 export interface HarvestInput {

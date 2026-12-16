@@ -4,7 +4,7 @@
  * what leaves. "Unpublished changes" compares the current projection's hash
  * with the publication's `lastPublishedHash`.
  */
-import { type Publication, stableStringify } from "@placemarks/domain";
+import { type Publication, stableStringify } from "@psst/domain";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { useRepo } from "../../data/RepoContext";
@@ -94,7 +94,7 @@ export function ListPublishControls({ listId }: { listId: string }) {
   const share = (url: string) => {
     // The phone's own share sheet when there is one; the clipboard otherwise.
     if (typeof navigator.share === "function") {
-      void navigator.share({ title: list?.name ?? "Placemarks", url }).catch(() => undefined);
+      void navigator.share({ title: list?.name ?? "Psst", url }).catch(() => undefined);
     } else copyLink(url);
   };
   const liveUpdates = publication?.live !== false;

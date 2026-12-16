@@ -9,7 +9,7 @@ better than a screenshot. The places are yours; the lists holding them are not.
 
 ## The thesis
 
-Placemarks is a **personal atlas**: your places, on your own map, found and shown the way you
+Psst is a **personal atlas**: your places, on your own map, found and shown the way you
 choose. Think of the map app you already use, with the search and the display of your favourite
 places made yours: tag them in your own words, rate them, note why they matter, find them by any
 of that, and layer any groups of them on the map at once. Import the places you have already

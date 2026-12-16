@@ -4,7 +4,7 @@
  * preflight disclosure. The preflight offers to publish
  * linked-but-unpublished posts, and a list post's list, alongside.
  */
-import { type Publication, stableStringify } from "@placemarks/domain";
+import { type Publication, stableStringify } from "@psst/domain";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { useRepo } from "../../data/RepoContext";

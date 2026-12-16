@@ -7,8 +7,8 @@
  * other posts. **Preview** renders the sanitised article in place, through
  * the same pipeline as the reading view.
  */
-import type { Post } from "@placemarks/domain";
-import { extractPostLinkIds, postTargetKey } from "@placemarks/domain";
+import type { Post } from "@psst/domain";
+import { extractPostLinkIds, postTargetKey } from "@psst/domain";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

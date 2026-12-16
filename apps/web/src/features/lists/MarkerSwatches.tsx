@@ -6,8 +6,8 @@
  * always stays choosable. Semantic radios: the sr-only inputs carry selection
  * state for keyboards, screen readers, and tests.
  */
-import type { ListMarker, MarkerShape } from "@placemarks/domain";
-import { ACCENT_COLORS, MARKER_SHAPES, markerKey } from "@placemarks/domain";
+import type { ListMarker, MarkerShape } from "@psst/domain";
+import { ACCENT_COLORS, MARKER_SHAPES, markerKey } from "@psst/domain";
 import { useState } from "react";
 import { MarkerGlyph } from "./MarkerGlyph";
 

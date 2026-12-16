@@ -4,8 +4,8 @@
  * marker glyph, and the ODbL attribution that appears exactly when any
  * published place carries an `osmRef` (spec/src/sharing.md §The public viewer).
  */
-import { type ListMarker, MARKER_SHAPE_PATHS, osmElementUrl } from "@placemarks/domain";
-import type { PublishedPlace } from "@placemarks/schemas";
+import { type ListMarker, MARKER_SHAPE_PATHS, osmElementUrl } from "@psst/domain";
+import type { PublishedPlace } from "@psst/schemas";
 import { PublishedDocumentError } from "./publishedDoc";
 import { EmptyPublishedDocProjection } from "./viewerProjection";
 

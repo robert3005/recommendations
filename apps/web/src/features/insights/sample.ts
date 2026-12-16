@@ -3,7 +3,7 @@
  * photos, attachable to any library place so the card can be seen before a
  * real harvest exists. Dev builds only; labelled as sample everywhere it shows.
  */
-import type { PlaceProfile } from "@placemarks/domain";
+import type { PlaceProfile } from "@psst/domain";
 import { insightsDb } from "./db";
 
 export const SAMPLE_CLASSIFIER = "sample:not-real-reviews";

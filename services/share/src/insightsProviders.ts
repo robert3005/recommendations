@@ -3,9 +3,9 @@
  * for the place and its newest reviews, Claude Haiku for the reading. Kept
  * apart from insights.ts so the route's tests need neither.
  */
-import { AnthropicClassifier } from "@placemarks/classify/src/classifiers/anthropic";
-import { classifyPlace } from "@placemarks/classify/src/pipeline";
-import { serpApiClient } from "@placemarks/harvester/serpapi-client";
+import { AnthropicClassifier } from "@psst/classify/src/classifiers/anthropic";
+import { classifyPlace } from "@psst/classify/src/pipeline";
+import { serpApiClient } from "@psst/harvester/serpapi-client";
 import type { FetchedPlace, InsightsOptions, InsightsRequest } from "./insights";
 
 export interface ProviderKeys {

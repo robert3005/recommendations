@@ -10,7 +10,7 @@ import {
   type ReviewAnalysis,
   type ReviewInput,
   reviewsNeedingAnalysis,
-} from "@placemarks/domain";
+} from "@psst/domain";
 import { ClassifierError, type ReviewClassifier } from "./classifiers/types";
 import { PROMPT_VERSION } from "./prompt";
 import { toAnalysis, toSummary } from "./schema";

@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PlaceProfile, ReviewInput } from "@placemarks/domain";
+import type { PlaceProfile, ReviewInput } from "@psst/domain";
 import { z } from "zod";
 import {
   EXTRACTION_SYSTEM,
@@ -97,7 +97,7 @@ export class CodexClassifier implements ReviewClassifier {
     user: string,
     schema: S,
   ): Promise<z.infer<S>> {
-    const dir = await mkdtemp(join(tmpdir(), "placemarks-codex-"));
+    const dir = await mkdtemp(join(tmpdir(), "psst-codex-"));
     try {
       const schemaPath = join(dir, "schema.json");
       const outPath = join(dir, "out.json");

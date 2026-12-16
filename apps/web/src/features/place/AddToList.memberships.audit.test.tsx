@@ -6,7 +6,7 @@
  * is minted — the FIRST option is Create "<text>". The whole flow is keyboard
  * operable (spec/src/map-view.md §Accessibility and failure).
  */
-import type { List, Place } from "@placemarks/domain";
+import type { List, Place } from "@psst/domain";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";

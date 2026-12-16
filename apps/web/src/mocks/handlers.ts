@@ -1,4 +1,4 @@
-import { createShareApp, MemoryStorage, type StoredDocument } from "@placemarks/share-service";
+import { createShareApp, MemoryStorage, type StoredDocument } from "@psst/share-service";
 import { HttpResponse, http } from "msw";
 import { OSM_API_URL, STADIA_URL } from "../config";
 import { sampleProfile } from "../features/insights/sample";
@@ -25,7 +25,7 @@ import {
  * documents round-trip through localStorage so published pages survive full
  * page reloads within a session.
  */
-const SHARE_STATE_KEY = "placemarks:msw-share-state";
+const SHARE_STATE_KEY = "psst:msw-share-state";
 
 class PersistentMemoryStorage extends MemoryStorage {
   constructor() {

@@ -3,8 +3,8 @@
  * several lists wears, when a home toggle hides a place, which places a post
  * projects, and which bounds a camera move frames.
  */
-import type { List } from "@placemarks/domain";
-import { ACCENT_COLORS, MARKER_SHAPES } from "@placemarks/domain";
+import type { List } from "@psst/domain";
+import { ACCENT_COLORS, MARKER_SHAPES } from "@psst/domain";
 import { describe, expect, it } from "vitest";
 import {
   boundsOf,

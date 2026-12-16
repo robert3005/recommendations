@@ -1,5 +1,5 @@
 {
-  "name": "@placemarks/harvester",
+  "name": "@psst/harvester",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "./serpapi-client": "./src/providers/serpapi-client.ts"
   },
   "bin": {
-    "placemarks-harvest": "./src/cli.ts"
+    "psst-harvest": "./src/cli.ts"
   },
   "scripts": {
     "harvest": "tsx src/cli.ts",
@@ -16,8 +16,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@placemarks/domain": "workspace:*",
-    "@placemarks/schemas": "workspace:*",
+    "@psst/domain": "workspace:*",
+    "@psst/schemas": "workspace:*",
     "fflate": "^0.8.2",
     "papaparse": "^5.5.4"
   },

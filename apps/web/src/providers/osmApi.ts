@@ -5,7 +5,7 @@
  * unavailability fails politely, nothing queues, the user retries online
  * (spec/src/storage.md §Offline behaviour).
  */
-import type { GeocoderCandidate, OsmRef } from "@placemarks/domain";
+import type { GeocoderCandidate, OsmRef } from "@psst/domain";
 import { OSM_API_URL } from "../config";
 
 interface OsmElement {

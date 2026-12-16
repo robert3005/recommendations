@@ -4,7 +4,6 @@
  * never deletes a review that has since disappeared from Google.
  */
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import {
   HARVEST_SCHEMA_VERSION,
@@ -18,11 +17,7 @@ import {
   type PlaceSnapshot,
   placeDirName,
   placeSnapshotSchema,
-} from "@placemarks/schemas";
-
-export function defaultDataDir(): string {
-  return process.env.PLACEMARKS_DATA ?? path.join(os.homedir(), "placemarks-data");
-}
+} from "@psst/schemas";
 
 /** Write via a temp file and rename, so a crash never leaves half a file. */
 async function writeAtomic(file: string, contents: string): Promise<void> {

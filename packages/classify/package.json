@@ -1,12 +1,12 @@
 {
-  "name": "@placemarks/classify",
+  "name": "@psst/classify",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "bin": {
-    "placemarks-classify": "./src/cli.ts"
+    "psst-classify": "./src/cli.ts"
   },
   "scripts": {
     "classify": "tsx src/cli.ts",
@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.11.0",
-    "@placemarks/domain": "workspace:*",
-    "@placemarks/schemas": "workspace:*",
+    "@psst/domain": "workspace:*",
+    "@psst/schemas": "workspace:*",
     "tsx": "^4.19.0",
     "zod": "^4.0.0"
   },

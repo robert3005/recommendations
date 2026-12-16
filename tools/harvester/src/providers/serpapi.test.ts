@@ -1,7 +1,7 @@
 import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { harvestPhotoSchema, harvestReviewSchema } from "@placemarks/schemas";
+import { harvestPhotoSchema, harvestReviewSchema } from "@psst/schemas";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   type Fetch,

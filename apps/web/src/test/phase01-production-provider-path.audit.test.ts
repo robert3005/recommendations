@@ -6,14 +6,14 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 
 test("a production build rejects the known development/demo provider path", () => {
-  const outDir = mkdtempSync(join(tmpdir(), "placemarks-demo-provider-build-"));
+  const outDir = mkdtempSync(join(tmpdir(), "psst-demo-provider-build-"));
   const env: Record<string, string | undefined> = {
     ...process.env,
     NODE_ENV: "production",
     VITE_MAP_STYLE_URL: "https://tiles.openfreemap.org/styles/bright",
     VITE_OSM_API_URL: "https://api.openstreetmap.org",
   };
-  delete env.PLACEMARKS_STORYBOOK;
+  delete env.PSST_STORYBOOK;
 
   try {
     const result = spawnSync(
@@ -31,15 +31,15 @@ test("a production build rejects the known development/demo provider path", () =
 }, 30_000);
 
 test("a test deployment may look up on the public OSM API, never draw a demo basemap", () => {
-  const outDir = mkdtempSync(join(tmpdir(), "placemarks-test-deploy-build-"));
+  const outDir = mkdtempSync(join(tmpdir(), "psst-test-deploy-build-"));
   const base: Record<string, string | undefined> = {
     ...process.env,
     NODE_ENV: "production",
-    PLACEMARKS_TEST_DEPLOY: "1",
+    PSST_TEST_DEPLOY: "1",
     VITE_MAP_STYLE_URL: "https://tiles.example/style.json",
     VITE_OSM_API_URL: "https://api.openstreetmap.org",
   };
-  delete base.PLACEMARKS_STORYBOOK;
+  delete base.PSST_STORYBOOK;
   const build = (env: Record<string, string | undefined>) => {
     const result = spawnSync(
       "pnpm",
@@ -65,7 +65,7 @@ test("a test deployment may look up on the public OSM API, never draw a demo bas
 }, 60_000);
 
 test("an overriding search endpoint is checked like every other provider URL", () => {
-  const outDir = mkdtempSync(join(tmpdir(), "placemarks-search-url-build-"));
+  const outDir = mkdtempSync(join(tmpdir(), "psst-search-url-build-"));
   const env: Record<string, string | undefined> = {
     ...process.env,
     NODE_ENV: "production",
@@ -73,7 +73,7 @@ test("an overriding search endpoint is checked like every other provider URL", (
     VITE_OSM_API_URL: "https://osm.example",
     VITE_STADIA_URL: "https://nominatim.openstreetmap.org",
   };
-  delete env.PLACEMARKS_STORYBOOK;
+  delete env.PSST_STORYBOOK;
 
   try {
     const result = spawnSync(

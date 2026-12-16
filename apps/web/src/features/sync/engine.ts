@@ -7,7 +7,7 @@
  *     exchanged for it — including deletion markers.
  *
  * Merging happens here, on the device: the service only stores and orders
- * ciphertext. The rules are the pure ones in @placemarks/domain: a row is
+ * ciphertext. The rules are the pure ones in @psst/domain: a row is
  * last-writer-wins by `updatedAt`, a place's own tags merge as a set, and a
  * deletion stands unless the row was edited after it.
  *
@@ -31,9 +31,9 @@ import {
   stableStringify,
   upgradePlaceStars,
   upgradeViewStars,
-} from "@placemarks/domain";
-import { SYNC_LIMITS, type SyncRow } from "@placemarks/schemas";
-import type { PlacemarksDb } from "../../data/db";
+} from "@psst/domain";
+import { SYNC_LIMITS, type SyncRow } from "@psst/schemas";
+import type { PsstDb } from "../../data/db";
 import {
   stripPlaceRow,
   stripPostRow,
@@ -123,7 +123,7 @@ function wellFormed(table: SyncTable, row: Record<string, unknown>): row is AnyR
   return typeof row.slug === "string" && row.target != null;
 }
 
-function allTables(db: PlacemarksDb) {
+function allTables(db: PsstDb) {
   return [
     db.places,
     db.lists,
@@ -144,7 +144,7 @@ function allTables(db: PlacemarksDb) {
  * the cycle sends the local answer back out.
  */
 export async function applyRemote(
-  db: PlacemarksDb,
+  db: PsstDb,
   records: readonly SyncRecord[],
   now: string,
 ): Promise<number> {
@@ -246,7 +246,7 @@ export async function applyRemote(
  * stays, the rest are deleted with markers — so the devices agree without
  * talking about it.
  */
-export async function collapseDuplicateEntries(db: PlacemarksDb, now: string): Promise<number> {
+export async function collapseDuplicateEntries(db: PsstDb, now: string): Promise<number> {
   return db.transaction("rw", [db.listEntries, db.tombstones], async () => {
     const byPair = new Map<string, ListEntry[]>();
     for (const entry of await db.listEntries.toArray()) {
@@ -277,7 +277,7 @@ interface Pending {
 }
 
 /** Everything this device has not yet exchanged in its current form. */
-export async function collectPending(db: PlacemarksDb): Promise<Pending[]> {
+export async function collectPending(db: PsstDb): Promise<Pending[]> {
   return db.transaction("r", allTables(db), async () => {
     const exchanged = new Map((await db.syncState.toArray()).map((s) => [s.key, s.stamp]));
     const pending: Pending[] = [];
@@ -314,11 +314,11 @@ export async function collectPending(db: PlacemarksDb): Promise<Pending[]> {
 }
 
 /** How many rows are waiting to be sent — what the status line and the runner watch. */
-export async function pendingCount(db: PlacemarksDb): Promise<number> {
+export async function pendingCount(db: PsstDb): Promise<number> {
   return (await collectPending(db)).length;
 }
 
-async function cursorOf(db: PlacemarksDb): Promise<number> {
+async function cursorOf(db: PsstDb): Promise<number> {
   const stored = (await db.settings.get(SYNC_CURSOR_KEY))?.value;
   return typeof stored === "number" && Number.isInteger(stored) && stored >= 0 ? stored : 0;
 }
@@ -327,7 +327,7 @@ export class PairingChanged extends Error {}
 
 /** One full cycle. Throws a SyncError when the service cannot be reached or refuses. */
 export async function syncOnce(
-  db: PlacemarksDb,
+  db: PsstDb,
   keys: LibraryKeys,
   transport: SyncTransport,
   now: () => string,
@@ -420,7 +420,7 @@ export async function syncOnce(
 }
 
 /** Change pairing and clear the previous library's exchange state together. */
-export async function setPairing(db: PlacemarksDb, code?: string): Promise<void> {
+export async function setPairing(db: PsstDb, code?: string): Promise<void> {
   await db.transaction("rw", [db.syncState, db.settings], async () => {
     if (code) await db.settings.put({ key: SYNC_CODE_KEY, value: code });
     else await db.settings.delete(SYNC_CODE_KEY);

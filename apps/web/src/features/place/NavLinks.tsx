@@ -1,11 +1,11 @@
 /**
- * Deep links out (spec/src/map-view.md §The place card): Placemarks curates;
+ * Deep links out (spec/src/map-view.md §The place card): Psst curates;
  * navigation happens in the tools people prefer. All three URLs come from the
  * one domain deep-link module, so the place card, the exports, and the public
  * viewer hand out the same links (spec/src/architecture.md).
  */
-import type { Place } from "@placemarks/domain";
-import { appleLink, googleLink, osmLink } from "@placemarks/domain";
+import type { Place } from "@psst/domain";
+import { appleLink, googleLink, osmLink } from "@psst/domain";
 
 export type NavLinksPlace = Pick<
   Place,

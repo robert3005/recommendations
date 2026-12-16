@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
-  <title>Placemarks — a map pin</title>
-  <rect width="64" height="64" rx="14" fill="#1c1917"/>
-  <path d="M32 10c-8.8 0-16 7-16 15.6C16 37 32 54 32 54s16-17 16-28.4C48 17 40.8 10 32 10z" fill="#fafaf9"/>
-  <circle cx="32" cy="25" r="6" fill="#1c1917"/>
+  <title>Psst</title>
+  <defs>
+    <path id="p" d="M10 15C35 1 56 3 55 18C54 29 42 36 28 39L24 50L7 54L17 24L5 30Z"/>
+  </defs>
+  <g stroke-linejoin="round">
+    <g fill="#fcfcf9" stroke="#fcfcf9" stroke-width="8">
+      <use href="#p"/>
+      <use href="#p" x="4" y="5"/>
+    </g>
+    <g stroke="#171716" stroke-width="4">
+      <use href="#p" x="4" y="5" fill="#2457e6"/>
+      <use href="#p" fill="#f7a1b8"/>
+    </g>
+  </g>
+  <path fill="#2457e6" stroke="#171716" stroke-width="3" stroke-linejoin="round" d="M33 17L29 28C43 24 46 14 33 17Z"/>
 </svg>

@@ -10,14 +10,14 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 
 function productionBuild(mapStyleUrl: string): { status: number | null; output: string } {
-  const outDir = mkdtempSync(join(tmpdir(), "placemarks-canonical-provider-"));
+  const outDir = mkdtempSync(join(tmpdir(), "psst-canonical-provider-"));
   const env: Record<string, string | undefined> = {
     ...process.env,
     NODE_ENV: "production",
     VITE_MAP_STYLE_URL: mapStyleUrl,
     VITE_OSM_API_URL: "https://osm.production.example",
   };
-  delete env.PLACEMARKS_STORYBOOK;
+  delete env.PSST_STORYBOOK;
 
   try {
     const result = spawnSync(

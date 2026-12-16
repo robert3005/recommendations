@@ -3,7 +3,7 @@
  * client proposes a slug derived from the normalised title and walks `-2…-9`
  * suffixes on 403 (owned by another token) and 410 (tombstoned); if all are
  * taken, publish fails visibly. Server-side validation lives in
- * @placemarks/schemas.
+ * @psst/schemas.
  */
 
 /** Normalised, url-safe: lowercase ascii letters/digits with single hyphens. */

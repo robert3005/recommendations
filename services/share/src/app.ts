@@ -14,8 +14,8 @@ import {
   SYNC_LIMITS,
   slugSchema,
   syncPushSchema,
-} from "@placemarks/schemas";
-import { bearerToken, sha256Hex, timingSafeEqualHex } from "@placemarks/service-kit";
+} from "@psst/schemas";
+import { bearerToken, sha256Hex, timingSafeEqualHex } from "@psst/service-kit";
 import { Hono } from "hono";
 import { type InsightsOptions, mountInsights } from "./insights";
 import { readBody } from "./requestBody";
@@ -34,7 +34,7 @@ export interface ServiceOptions {
   fetchUpstream?: FetchLike;
 }
 
-/** Request/abuse limits. Document-level limits live in @placemarks/schemas. */
+/** Request/abuse limits. Document-level limits live in @psst/schemas. */
 export const LIMITS = {
   /** Whole request body cap in bytes. */
   requestBytes: 1_048_576,

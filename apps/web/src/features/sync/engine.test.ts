@@ -4,7 +4,7 @@
  * in-memory storage, and every byte between them goes through the same
  * key derivation, sealing and merge rules the app uses.
  */
-import { createShareApp, MemoryStorage } from "@placemarks/share-service";
+import { createShareApp, MemoryStorage } from "@psst/share-service";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DexieRepository, type NewPlaceFacts } from "../../data/repo";
 import {

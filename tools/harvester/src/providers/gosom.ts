@@ -10,14 +10,14 @@
 import { spawn } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { googleFeatureId } from "@placemarks/domain";
+import { googleFeatureId } from "@psst/domain";
 import {
   type HarvestPhoto,
   type HarvestReview,
   type PlaceSnapshot,
   placeSnapshotSchema,
   sourcePlaceKeySchema,
-} from "@placemarks/schemas";
+} from "@psst/schemas";
 import {
   isHttpUrl,
   isoFromMicros,
@@ -411,7 +411,7 @@ export function gosomProvider(config: GosomConfig): Provider {
             "run",
             "--rm",
             "-v",
-            "placemarks-gosom-cache:/opt",
+            "psst-gosom-cache:/opt",
             "-v",
             `${workDir}:/work`,
             config.image,

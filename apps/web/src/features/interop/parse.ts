@@ -5,7 +5,7 @@
  * Every source row becomes a ParsedItem or an explicit `unusable` entry; rows
  * are never silently dropped.
  */
-import { googleFeatureId, type ImportBatch } from "@placemarks/domain";
+import { googleFeatureId, type ImportBatch } from "@psst/domain";
 import { kml as kmlToGeoJson } from "@tmcw/togeojson";
 import { strFromU8, unzipSync } from "fflate";
 import Papa from "papaparse";

@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 
 /** The self-hosted plate path (spec/src/data-sources.md §Map tiles) is a production basemap. */
 function build(extra: Record<string, string>) {
-  const outDir = mkdtempSync(join(tmpdir(), "placemarks-plate-build-"));
+  const outDir = mkdtempSync(join(tmpdir(), "psst-plate-build-"));
   const env: Record<string, string | undefined> = {
     ...process.env,
     NODE_ENV: "production",

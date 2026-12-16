@@ -10,9 +10,9 @@
  * answer is free and is served for a month; `refresh` refetches one older
  * than a week.
  */
-import type { PlaceProfile, ReviewInput } from "@placemarks/domain";
-import { sourcePlaceKeySchema } from "@placemarks/schemas";
-import { bearerToken, sha256Hex, timingSafeEqualHex } from "@placemarks/service-kit";
+import type { PlaceProfile, ReviewInput } from "@psst/domain";
+import { sourcePlaceKeySchema } from "@psst/schemas";
+import { bearerToken, sha256Hex, timingSafeEqualHex } from "@psst/service-kit";
 import type { Hono } from "hono";
 import { readBody } from "./requestBody";
 

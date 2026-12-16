@@ -6,8 +6,8 @@
  * and never deletes — the user's edits are canon. Every source row and every
  * Saved Places entry is accounted for: placed, in review, or skipped.
  */
-import type { GeocoderCandidate, ImportBatch, ImportItem, List, Place } from "@placemarks/domain";
-import { autoPlaceDecision, googleFeatureId, listBias, parsePastedLink } from "@placemarks/domain";
+import type { GeocoderCandidate, ImportBatch, ImportItem, List, Place } from "@psst/domain";
+import { autoPlaceDecision, googleFeatureId, listBias, parsePastedLink } from "@psst/domain";
 import type { LocalRepository, NewPlaceFacts } from "../../data/repo";
 import { newId } from "../../lib/id";
 import type { Geocoder } from "../../providers";
