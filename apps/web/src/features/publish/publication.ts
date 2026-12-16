@@ -169,6 +169,11 @@ export async function buildListDocument(
 ): Promise<PublishedList | undefined> {
   const list = await repo.getList(listId);
   if (!list) return undefined;
+  return projectCurrentList(repo, list);
+}
+
+async function projectCurrentList(repo: PublishRepo, list: List): Promise<PublishedList> {
+  const listId = list.id;
   const entries = await repo.entriesOf(listId);
   const posts = await repo.postsFor({ kind: "list", listId });
   const urls = await publishedPostUrls(repo);
@@ -236,6 +241,8 @@ export interface PublishOffer {
 }
 
 export interface ListPreflight {
+  shareNotes: boolean;
+  savedShareNotes: boolean;
   doc: PublishedList;
   /** This list's posts that have no live public page — offered for publishing alongside. */
   unpublishedPosts: PublishOffer[];
@@ -244,7 +251,7 @@ export interface ListPreflight {
 export interface PostPreflight {
   doc: PublishedPost;
   /** Set when the post targets a list that has no live public page. */
-  listOffer?: { listId: string; title: string };
+  listOffer?: { listId: string; title: string; doc: PublishedList };
   /** Existing posts linked from the body that have no live public page. */
   unpublishedLinkedPosts: PublishOffer[];
 }
@@ -257,9 +264,13 @@ async function hasLivePage(repo: PublishRepo, target: Publication["target"]): Pr
 export async function listPreflight(
   repo: PublishRepo,
   listId: string,
+  draftShareNotes?: boolean,
 ): Promise<ListPreflight | undefined> {
-  const doc = await buildListDocument(repo, listId);
-  if (!doc) return undefined;
+  const list = await repo.getList(listId);
+  if (!list) return undefined;
+  const savedShareNotes = list.shareNotes !== false;
+  const shareNotes = draftShareNotes ?? savedShareNotes;
+  const doc = await projectCurrentList(repo, { ...list, shareNotes });
   const posts = await repo.postsFor({ kind: "list", listId });
   const unpublishedPosts: PublishOffer[] = [];
   for (const post of posts) {
@@ -267,7 +278,7 @@ export async function listPreflight(
       unpublishedPosts.push({ id: post.id, title: post.title });
     }
   }
-  return { doc, unpublishedPosts };
+  return { doc, shareNotes, savedShareNotes, unpublishedPosts };
 }
 
 export async function postPreflight(
@@ -281,7 +292,7 @@ export async function postPreflight(
   if (post.target.kind === "list") {
     const list = await repo.getList(post.target.listId);
     if (list && !(await hasLivePage(repo, { kind: "list", id: list.id }))) {
-      listOffer = { listId: list.id, title: list.name };
+      listOffer = { listId: list.id, title: list.name, doc: await projectCurrentList(repo, list) };
     }
   }
   const unpublishedLinkedPosts: PublishOffer[] = [];
@@ -333,6 +344,7 @@ async function publishDocument(
   target: Publication["target"],
   doc: PublishedList | PublishedPost,
   opts: PublishOptions,
+  automatic?: Publication,
 ): Promise<Publication> {
   const fetcher = opts.fetcher ?? defaultFetcher();
   const now = opts.now ?? nowIso();
@@ -341,6 +353,21 @@ async function publishDocument(
   const hash = await documentHash(doc);
 
   const existing = await repo.publicationFor(target);
+  // A delayed update can outlive a revoke, a manual-mode switch or another
+  // publish. Check again after building and hashing, immediately before PUT.
+  if (automatic) {
+    if (
+      !isLive(existing) ||
+      existing.id !== automatic.id ||
+      existing.live === false ||
+      !onWire(existing) ||
+      existing.version !== automatic.version ||
+      existing.lastPublishedHash !== automatic.lastPublishedHash
+    ) {
+      throw new PublishError("This page is no longer awaiting that live update.");
+    }
+    if (existing.lastPublishedHash === hash) return existing;
+  }
   const version = isLive(existing) ? (existing.version ?? 1) + 1 : 1;
   const body = JSON.stringify({ ...doc, version, updatedAt: now });
   if (isLive(existing)) {
@@ -368,9 +395,12 @@ async function publishDocument(
     throw new PublishError(failureMessage(response.status));
   }
 
+  // Keep the validation schemas off the initial app load.
+  const { RESERVED_SLUGS } = await import("@placemarks/schemas");
   const token = newEditorToken();
   const base = slugFromTitle(doc.title);
   for (const candidate of slugCandidates(base)) {
+    if (RESERVED_SLUGS.has(candidate)) continue;
     const response = await putDocument(fetcher, target.kind, candidate, token, body);
     if (response.status === 201) {
       // The row is written only after the claim succeeds: the contract has no
@@ -535,7 +565,11 @@ export async function republish(
   opts: PublishOptions = {},
 ): Promise<Publication> {
   ensureReady();
-  return publication.target.kind === "list"
-    ? publishListDocument(repo, publication.target.id, opts)
-    : publishPostDocument(repo, publication.target.id, opts);
+  const { target } = publication;
+  const doc =
+    target.kind === "list"
+      ? await buildListDocument(repo, target.id)
+      : await buildPostDocument(repo, target.id);
+  if (!doc) throw new PublishError("This page no longer exists.");
+  return publishDocument(repo, target, doc, opts, publication);
 }

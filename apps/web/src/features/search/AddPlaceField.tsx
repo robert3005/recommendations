@@ -238,7 +238,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     }
     if (run !== asyncRun.current) return;
     const parsed = expanded ? parsePastedLink(expanded) : undefined;
-    if (!parsed || parsed.kind !== "google") {
+    if (parsed?.kind !== "google") {
       setPending({ mode: "expand-error", url });
       return;
     }

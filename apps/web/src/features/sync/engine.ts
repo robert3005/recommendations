@@ -28,6 +28,7 @@ import {
   SYNC_TABLES,
   type SyncRecord,
   type SyncTable,
+  stableStringify,
   upgradePlaceStars,
   upgradeViewStars,
 } from "@placemarks/domain";
@@ -43,7 +44,7 @@ import {
   validCoords,
 } from "../../data/decisions";
 import { type LibraryKeys, open, rowKeyFor, seal } from "./crypto";
-import type { SyncTransport } from "./transport";
+import { SyncError, type SyncTransport } from "./transport";
 
 /** Settings keys. The code is a secret, like a publication's editor token. */
 export const SYNC_CODE_KEY = "sync.code";
@@ -157,7 +158,12 @@ export async function applyRemote(
       const tombstone = await db.tombstones.get(key);
 
       if (record.d) {
-        if (!deletionWins(record.u, local)) continue; // edited here since: the row stands, and goes back out
+        if (!deletionWins(record.u, local)) {
+          // Another device may have pushed an older edit *after* our last
+          // successful push. The service no longer holds our winning copy.
+          await db.syncState.delete(key);
+          continue;
+        }
         if (local) {
           await table.delete(record.id);
           applied += 1;
@@ -167,13 +173,27 @@ export async function applyRemote(
         await db.tombstones.put({ key, table: record.t, id: record.id, deletedAt });
         // Only when the service's marker IS the local one is there nothing to send.
         if (deletedAt === record.u) await db.syncState.put({ key, stamp: deletionStamp(record.u) });
+        else await db.syncState.delete(key);
         continue;
       }
 
       if (!record.row || !wellFormed(record.t, record.row)) continue;
       const incoming = upgraded(record.t, record.row);
-      // Deleted here at or after this version: the deletion stands (and is sent, or was).
-      if (tombstone && deletionWins(tombstone.deletedAt, incoming)) continue;
+      if (tombstone && deletionWins(tombstone.deletedAt, incoming)) {
+        await db.syncState.delete(key);
+        continue;
+      }
+
+      // Compare the wire shapes, never local-only indexes such as targetKey.
+      const current = local && outgoing(record.t, local);
+      if (
+        current &&
+        current.updatedAt === incoming.updatedAt &&
+        stableStringify(current) === stableStringify(incoming)
+      ) {
+        await db.syncState.put({ key, stamp: rowStamp(incoming.updatedAt) });
+        continue;
+      }
 
       if (record.t === "places" && local) {
         const outcome = mergePlace(
@@ -181,7 +201,10 @@ export async function applyRemote(
           incoming as unknown as Place,
           now,
         );
-        if (outcome.kind === "local") continue;
+        if (outcome.kind === "local") {
+          await db.syncState.delete(key);
+          continue;
+        }
         await table.put(stored("places", outcome.place as unknown as AnyRow));
         if (tombstone) await db.tombstones.delete(key);
         applied += 1;
@@ -194,7 +217,10 @@ export async function applyRemote(
         continue;
       }
 
-      if (!incomingRowWins(local, incoming)) continue;
+      if (!incomingRowWins(current, incoming)) {
+        await db.syncState.delete(key);
+        continue;
+      }
       let next = incoming;
       if (record.t === "publications") {
         // A device that holds a page's editor token never loses it to a copy
@@ -206,7 +232,8 @@ export async function applyRemote(
       }
       await table.put(stored(record.t, next));
       if (tombstone) await db.tombstones.delete(key);
-      await db.syncState.put({ key, stamp: rowStamp(incoming.updatedAt) });
+      if (next === incoming) await db.syncState.put({ key, stamp: rowStamp(incoming.updatedAt) });
+      else await db.syncState.delete(key);
       applied += 1;
     }
     return applied;
@@ -296,18 +323,33 @@ async function cursorOf(db: PlacemarksDb): Promise<number> {
   return typeof stored === "number" && Number.isInteger(stored) && stored >= 0 ? stored : 0;
 }
 
+export class PairingChanged extends Error {}
+
 /** One full cycle. Throws a SyncError when the service cannot be reached or refuses. */
 export async function syncOnce(
   db: PlacemarksDb,
   keys: LibraryKeys,
   transport: SyncTransport,
   now: () => string,
+  expectedCode?: string,
 ): Promise<SyncSummary> {
+  // A user may leave or switch libraries while a network operation is in flight.
+  // Recheck before sending data and in the transaction that commits each response.
+  async function checkPairing() {
+    if (
+      expectedCode !== undefined &&
+      (await db.settings.get(SYNC_CODE_KEY))?.value !== expectedCode
+    ) {
+      throw new PairingChanged();
+    }
+  }
+
   const summary: SyncSummary = { pulled: 0, applied: 0, pushed: 0 };
 
   // ---- pull ----
   let cursor = await cursorOf(db);
   for (;;) {
+    await checkPairing();
     const page = await transport.pull(cursor);
     const records: SyncRecord[] = [];
     for (const row of page.rows) {
@@ -316,39 +358,72 @@ export async function syncOnce(
       if (record && (await rowKeyFor(keys, record.t, record.id)) === row.k) records.push(record);
     }
     summary.pulled += page.rows.length;
-    summary.applied += await applyRemote(db, records, now());
-    // The cursor moves only after the page is safely merged.
+    summary.applied += await db.transaction("rw", [...allTables(db), db.settings], async () => {
+      await checkPairing();
+      const applied = await applyRemote(db, records, now());
+      await db.settings.put({ key: SYNC_CURSOR_KEY, value: page.cursor });
+      return applied;
+    });
     cursor = page.cursor;
-    await db.settings.put({ key: SYNC_CURSOR_KEY, value: cursor });
     if (!page.more) break;
   }
   await collapseDuplicateEntries(db, now());
 
   // ---- push ----
   const pending = await collectPending(db);
-  for (let i = 0; i < pending.length; i += SYNC_LIMITS.rowsPerPush) {
-    const batch = pending.slice(i, i + SYNC_LIMITS.rowsPerPush);
-    const rows: SyncRow[] = [];
-    for (const item of batch) {
-      rows.push({
-        k: await rowKeyFor(keys, item.record.t, item.record.id),
-        c: await seal(keys, item.record),
-      });
+  const rows: SyncRow[] = [];
+  const stamps: { key: string; stamp: string }[] = [];
+  // Keys are hex and ciphertext is base64, so JSON lengths here are byte counts.
+  const envelopeBytes = JSON.stringify({ rows: [] }).length;
+  let bytes = envelopeBytes;
+  let oversized = false;
+  async function flush() {
+    if (!rows.length) return;
+    await checkPairing();
+    await transport.push([...rows]);
+    // Mark only acknowledged rows, using the stamps from before the request.
+    await db.transaction("rw", [db.syncState, db.settings], async () => {
+      await checkPairing();
+      await db.syncState.bulkPut(stamps);
+    });
+    summary.pushed += rows.length;
+    rows.length = 0;
+    stamps.length = 0;
+    bytes = envelopeBytes;
+  }
+  for (const item of pending) {
+    const c = await seal(keys, item.record);
+    if (c.length > SYNC_LIMITS.cipherChars) {
+      // Leave this row pending, but let unrelated edits reach other devices.
+      oversized = true;
+      continue;
     }
-    await transport.push(rows);
-    // Marked only once the service has them. A row edited again meanwhile has
-    // a newer stamp than the one recorded here, so it is simply pending again.
-    await db.syncState.bulkPut(batch.map(({ key, stamp }) => ({ key, stamp })));
-    summary.pushed += batch.length;
+    const row = { k: await rowKeyFor(keys, item.record.t, item.record.id), c };
+    const size = JSON.stringify(row).length;
+    if (rows.length >= SYNC_LIMITS.rowsPerPush || bytes + 1 + size > SYNC_LIMITS.requestBytes) {
+      await flush();
+    }
+    bytes += size + (rows.length ? 1 : 0);
+    rows.push(row);
+    stamps.push({ key: item.key, stamp: item.stamp });
+  }
+  await flush();
+  if (oversized) {
+    throw new SyncError("Some items are too large to sync. They remain on this device.", "failed");
   }
 
-  await db.settings.put({ key: SYNC_LAST_AT_KEY, value: now() });
+  await db.transaction("rw", db.settings, async () => {
+    await checkPairing();
+    await db.settings.put({ key: SYNC_LAST_AT_KEY, value: now() });
+  });
   return summary;
 }
 
-/** Forget what this device exchanged: the next cycle re-reads and re-sends everything. */
-export async function resetExchangeState(db: PlacemarksDb): Promise<void> {
+/** Change pairing and clear the previous library's exchange state together. */
+export async function setPairing(db: PlacemarksDb, code?: string): Promise<void> {
   await db.transaction("rw", [db.syncState, db.settings], async () => {
+    if (code) await db.settings.put({ key: SYNC_CODE_KEY, value: code });
+    else await db.settings.delete(SYNC_CODE_KEY);
     await db.syncState.clear();
     await db.settings.delete(SYNC_CURSOR_KEY);
     await db.settings.delete(SYNC_LAST_AT_KEY);

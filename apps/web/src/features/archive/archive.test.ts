@@ -113,6 +113,9 @@ describe("importArchiveFile", () => {
     await expect(bad({ places: [{ id: "p", name: "P", lat: "x", lng: 2 }] })).rejects.toThrow(
       /a place row is malformed/,
     );
+    await expect(bad({ places: [{ id: "p", name: "P", lat: 91, lng: 2 }] })).rejects.toThrow(
+      /a place row is malformed/,
+    );
     await expect(
       bad({ posts: [{ id: "po", title: "T", body: "b", target: { kind: "list" } }] }),
     ).rejects.toThrow(/a post row is malformed/);

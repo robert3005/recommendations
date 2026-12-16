@@ -157,6 +157,46 @@ describe("two devices", () => {
     expect(dump).not.toContain("places");
   });
 
+  it("repairs an older write that arrived after an acknowledged edit or deletion", async () => {
+    const place = await save(phone);
+    await sync(phone);
+    const stale = (await storage.changesSince(keys.libraryId, 0, 1)).map(({ k, c }) => ({ k, c }));
+    await tick();
+    await phone.updatePlacePersonal(place.id, { note: "Latest" });
+    await sync(phone);
+    await storage.putRows(keys.libraryId, stale);
+    expect((await sync(phone)).pushed).toBe(1);
+    await sync(laptop);
+    expect((await laptop.getPlace(place.id))?.note).toBe("Latest");
+    await phone.deletePlace(place.id);
+    await sync(phone);
+    await storage.putRows(keys.libraryId, stale);
+    expect((await sync(phone)).pushed).toBe(1);
+    await sync(laptop);
+    expect(await laptop.getPlace(place.id)).toBeUndefined();
+    expect((await sync(phone)).pushed).toBe(0);
+  });
+
+  it("splits large encrypted posts across requests by byte size", async () => {
+    const list = await phone.createList("Long guides");
+    for (let i = 0; i < 35; i++) {
+      const post = await phone.createPost({ kind: "list", listId: list.id }, `Guide ${i}`);
+      await phone.updatePost(post.id, { body: "x".repeat(92_000) });
+    }
+    expect((await sync(phone)).pushed).toBe(36);
+    expect(await collectPending(phone.db)).toEqual([]);
+  });
+
+  it("leaves an oversized item pending while syncing the rest", async () => {
+    const list = await phone.createList("Long guides");
+    const post = await phone.createPost({ kind: "list", listId: list.id }, "Long post");
+    await phone.updatePost(post.id, { body: "x".repeat(100_000) });
+    await expect(sync(phone)).rejects.toThrow("too large to sync");
+    expect((await collectPending(phone.db)).map((p) => p.record.id)).toEqual([post.id]);
+    await sync(laptop);
+    expect(await laptop.getList(list.id)).toBeDefined();
+  });
+
   it("the later edit of a row wins on both devices", async () => {
     const place = await save(phone);
     await sync(phone);
@@ -205,6 +245,24 @@ describe("two devices", () => {
 
     expect((await phone.getPlace(place.id))?.tags).toEqual(["wine"]);
     expect((await laptop.getPlace(place.id))?.tags).toEqual(["wine"]);
+  });
+
+  it("restoring a backup supersedes a synced deletion on both devices", async () => {
+    const place = await save(phone);
+    const archive = await phone.exportLibrary({ includeCredentials: false });
+    await sync(phone);
+    await sync(laptop);
+    await phone.deletePlace(place.id);
+    await sync(phone);
+    await sync(laptop);
+    expect(await laptop.getPlace(place.id)).toBeUndefined();
+    await phone.importLibrary(archive);
+    expect((await collectPending(phone.db)).map((p) => p.record.d)).toEqual([undefined]);
+    await sync(phone);
+    await sync(laptop);
+    await sync(phone);
+    expect(await laptop.getPlace(place.id)).toMatchObject({ name: place.name });
+    expect(await phone.getPlace(place.id)).toMatchObject({ name: place.name });
   });
 
   it("a deletion travels, with the entries that went with it", async () => {

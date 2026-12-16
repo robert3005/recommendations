@@ -89,6 +89,30 @@ describe("pairing", () => {
     expect(await collectPending(first.db)).toEqual([]);
   });
 
+  it("leaving mid-pull prevents a late push and keeps the exchange state cleared", async () => {
+    const code = await startSync(first.db, deps);
+    await savePlace(first, "Keep local");
+    await runSync(first.db, {
+      transportFor(keys) {
+        const transport = deps.transportFor?.(keys);
+        if (!transport) throw new Error("missing transport");
+        return {
+          ...transport,
+          async pull(cursor) {
+            const page = await transport.pull(cursor);
+            await leaveSync(first.db);
+            return page;
+          },
+        };
+      },
+    });
+    expect(useSyncStatus.getState().phase).toBe("off");
+    expect(await first.db.syncState.count()).toBe(0);
+    expect(await first.db.settings.get("sync.cursor")).toBeUndefined();
+    await joinSync(second.db, code, deps);
+    expect(await second.listPlaceViews()).toEqual([]);
+  });
+
   it("deleting the synced copy empties the service and leaves each device its library", async () => {
     await savePlace(first, "Brat");
     const code = await startSync(first.db, deps);

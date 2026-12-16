@@ -12,7 +12,7 @@ import { Markdown } from "../../markdown/Markdown";
 import { PlaceFacts } from "../place/PlaceFacts";
 import { PlaceImage } from "../place/PlaceImage";
 import { placeIdFromHash, usePlaceFragmentSelection } from "./placeFragment";
-import { fetchPublishedPost, PublishedDocumentError } from "./publishedDoc";
+import { fetchPublishedPost, viewerQueryOptions } from "./publishedDoc";
 import { useNoindex } from "./useNoindex";
 import { OdblAttribution, OsmPlaceLink, ViewerError, ViewerLoading } from "./viewerChrome";
 import { usePublishedDocProjection } from "./viewerProjection";
@@ -22,20 +22,14 @@ export function PublishedPostView() {
   return <PublishedPostContent slug={slug} />;
 }
 
-function retryUnreachableOnce(failureCount: number, error: unknown): boolean {
-  return (
-    error instanceof PublishedDocumentError && error.reason === "unreachable" && failureCount < 1
-  );
-}
-
 export function PublishedPostContent({ slug }: { slug: string }) {
   useNoindex();
   const query = useQuery({
     queryKey: ["published", "post", slug],
     queryFn: ({ signal }) => fetchPublishedPost(slug, signal),
-    retry: retryUnreachableOnce,
+    ...viewerQueryOptions,
   });
-  const doc = query.data;
+  const doc = query.isError ? undefined : query.data;
   const placeIds = useMemo(() => (doc?.places ?? []).map((place) => place.id), [doc]);
   const [selectedId, select] = usePlaceFragmentSelection(placeIds);
   const docKey = `post:${slug}`;

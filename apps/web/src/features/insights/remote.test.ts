@@ -11,6 +11,7 @@ import {
   fetchPlaceInsights,
   placesMissingInsights,
   queueInsights,
+  readAccessKey,
   resetInsightsQueue,
   saveAccessKey,
 } from "./remote";
@@ -57,6 +58,14 @@ afterEach(() => {
 });
 
 describe("fetchPlaceInsights", () => {
+  it("keeps the key for the current page when the browser blocks storage", () => {
+    vi.stubGlobal("localStorage", undefined);
+    expect(saveAccessKey("  temporary  ")).toBe(false);
+    expect(readAccessKey()).toBe("temporary");
+    expect(saveAccessKey("")).toBe(false);
+    expect(readAccessKey()).toBeUndefined();
+  });
+
   it("sends the place and the key, and stores the answer for the card", async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 }));
     await fetchPlaceInsights(place, { now: NOW, fetchImpl });
@@ -98,6 +107,7 @@ describe("the queue", () => {
       googleUrl: `https://maps.google.com/?cid=${n}`,
     }));
     expect(queueInsights(places, () => NOW)).toBe(5);
+    expect(queueInsights(places, () => NOW)).toBe(0);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 20));
     // Two workers start; neither takes a third place after the stop.

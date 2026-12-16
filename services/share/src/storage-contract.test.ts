@@ -4,7 +4,9 @@
  * atomic slug claim, live-row-only update, idempotent tombstone, fixed-window
  * counters — so those are stated once, here.
  */
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { type D1Like, D1Storage } from "./d1";
 import { MemoryStorage, type ShareStorage, type StoredDocument, type SyncStorage } from "./storage";
 
@@ -23,129 +25,50 @@ function doc(overrides: Partial<StoredDocument> = {}): StoredDocument {
   };
 }
 
-/**
- * A SQLite-shaped fake: enough of D1 to exercise the adapter's real SQL through
- * the same code path the Worker uses, without pinning statement text.
- */
-function fakeD1(): D1Like {
-  const documents = new Map<string, Record<string, unknown>>();
-  const rate = new Map<string, { count: number; reset_at: string }>();
-  const libraries = new Map<
-    string,
-    { id: string; token_hash: string; created_at: string; seq: number }
-  >();
-  const syncRows = new Map<string, { library_id: string; k: string; c: string; seq: number }>();
-  const key = (kind: unknown, slug: unknown) => `${String(kind)}:${String(slug)}`;
+/** Run the adapter's SQL against the actual schema, including transactional batches. */
+function sqliteD1(): D1Like {
+  const db = new DatabaseSync(":memory:");
+  onTestFinished(() => db.close());
+  db.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
 
   return {
-    prepare(sql: string) {
-      let bound: unknown[] = [];
-      const statement = {
-        bind(...values: unknown[]) {
-          bound = values;
-          return statement;
+    prepare(sql) {
+      const stmt = db.prepare(sql);
+      let params: Record<string, SQLInputValue> = {};
+      return {
+        bind(...values) {
+          params = Object.fromEntries(values.map((v, i) => [`?${i + 1}`, v as SQLInputValue]));
+          return this;
         },
         async run() {
-          if (/^INSERT INTO documents/i.test(sql)) {
-            const [kind, slug, token_hash, body, updated_at] = bound;
-            const id = key(kind, slug);
-            if (documents.has(id)) {
-              throw new Error("UNIQUE constraint failed: documents.kind, documents.slug");
-            }
-            documents.set(id, { kind, slug, token_hash, body, revoked_at: null, updated_at });
-            return { meta: { changes: 1 } };
-          }
-          if (/^UPDATE documents SET revoked_at/i.test(sql)) {
-            const [revokedAt, kind, slug] = bound;
-            const row = documents.get(key(kind, slug));
-            if (!row || row.revoked_at !== null) return { meta: { changes: 0 } };
-            Object.assign(row, { revoked_at: revokedAt, body: "", updated_at: revokedAt });
-            return { meta: { changes: 1 } };
-          }
-          if (/^UPDATE documents SET body/i.test(sql)) {
-            const [body, updatedAt, kind, slug] = bound;
-            const row = documents.get(key(kind, slug));
-            if (!row || row.revoked_at !== null) return { meta: { changes: 0 } };
-            Object.assign(row, { body, updated_at: updatedAt });
-            return { meta: { changes: 1 } };
-          }
-          if (/^INSERT INTO rate/i.test(sql)) {
-            const [bucket, resetAt, now] = bound as [string, string, string];
-            const current = rate.get(bucket);
-            rate.set(
-              bucket,
-              current && current.reset_at > now
-                ? { count: current.count + 1, reset_at: current.reset_at }
-                : { count: 1, reset_at: resetAt },
-            );
-            return { meta: { changes: 1 } };
-          }
-          if (/^INSERT INTO libraries/i.test(sql)) {
-            const [id, token_hash, created_at] = bound as [string, string, string];
-            if (libraries.has(id)) throw new Error("UNIQUE constraint failed: libraries.id");
-            libraries.set(id, { id, token_hash, created_at, seq: 0 });
-            return { meta: { changes: 1 } };
-          }
-          if (/^INSERT INTO sync_rows/i.test(sql)) {
-            const [library_id, k, c, seq] = bound as [string, string, string, number];
-            syncRows.set(`${library_id}:${k}`, { library_id, k, c, seq });
-            return { meta: { changes: 1 } };
-          }
-          if (/^DELETE FROM sync_rows/i.test(sql)) {
-            for (const [id, row] of syncRows) if (row.library_id === bound[0]) syncRows.delete(id);
-            return { meta: { changes: 1 } };
-          }
-          if (/^DELETE FROM libraries/i.test(sql)) {
-            libraries.delete(String(bound[0]));
-            return { meta: { changes: 1 } };
-          }
-          throw new Error(`unhandled SQL: ${sql}`);
+          return { meta: { changes: Number(stmt.run(params).changes) } };
         },
-        async all<T = unknown>(): Promise<{ results?: T[] }> {
-          if (/^SELECT k, c, seq FROM sync_rows/i.test(sql)) {
-            const [libraryId, since, limit] = bound as [string, number, number];
-            const results = [...syncRows.values()]
-              .filter((row) => row.library_id === libraryId && row.seq > since)
-              .sort((a, b) => a.seq - b.seq)
-              .slice(0, limit)
-              .map(({ k, c, seq }) => ({ k, c, seq }));
-            return { results: results as T[] };
-          }
-          throw new Error(`unhandled SQL: ${sql}`);
+        async first<T>() {
+          return (stmt.get(params) as T | undefined) ?? null;
         },
-        async first<T = unknown>(): Promise<T | null> {
-          if (/^SELECT id, token_hash, created_at FROM libraries/i.test(sql)) {
-            return (libraries.get(String(bound[0])) as T) ?? null;
-          }
-          if (/^UPDATE libraries SET seq/i.test(sql)) {
-            const [count, id] = bound as [number, string];
-            const library = libraries.get(id);
-            if (!library) return null;
-            library.seq += count;
-            return { seq: library.seq } as T;
-          }
-          if (/^SELECT COUNT\(\*\) AS n FROM sync_rows/i.test(sql)) {
-            const n = [...syncRows.values()].filter((row) => row.library_id === bound[0]).length;
-            return { n } as T;
-          }
-          if (/^SELECT \* FROM documents/i.test(sql)) {
-            const [kind, slug] = bound;
-            return (documents.get(key(kind, slug)) as T) ?? null;
-          }
-          if (/^SELECT count FROM rate/i.test(sql)) {
-            return (rate.get(String(bound[0])) as T) ?? null;
-          }
-          throw new Error(`unhandled SQL: ${sql}`);
+        async all<T>() {
+          return { results: stmt.all(params) as T[] };
         },
       };
-      return statement;
+    },
+    async batch(statements) {
+      db.exec("BEGIN");
+      try {
+        const results = [];
+        for (const statement of statements) results.push(await statement.all());
+        db.exec("COMMIT");
+        return results;
+      } catch (err) {
+        db.exec("ROLLBACK");
+        throw err;
+      }
     },
   };
 }
 
 const adapters: [string, () => ShareStorage & SyncStorage][] = [
   ["MemoryStorage", () => new MemoryStorage()],
-  ["D1Storage", () => new D1Storage(fakeD1())],
+  ["D1Storage", () => new D1Storage(sqliteD1())],
 ];
 
 describe.each(adapters)("ShareStorage contract: %s", (_name, make) => {
@@ -237,6 +160,14 @@ describe.each(adapters)("SyncStorage contract: %s", (_name, make) => {
     expect(await storage.changesSince(LIB, 2, 10)).toEqual([{ ...row("1", "one again"), seq: 3 }]);
   });
 
+  it("does not resurrect rows when a delayed push follows deletion", async () => {
+    const storage = make();
+    await storage.createLibrary(library);
+    await storage.deleteLibrary(LIB);
+    await expect(storage.putRows(LIB, [row("1", "late")])).rejects.toThrow("library not found");
+    expect(await storage.countRows(LIB)).toBe(0);
+  });
+
   it("keeps libraries apart and deletes one whole", async () => {
     const storage = make();
     const other = "e".repeat(32);
@@ -251,4 +182,17 @@ describe.each(adapters)("SyncStorage contract: %s", (_name, make) => {
     expect(await storage.countRows(LIB)).toBe(0);
     expect(await storage.countRows(other)).toBe(1);
   });
+});
+
+it("rolls back all D1 rows and the cursor when a write fails mid-push", async () => {
+  const storage = new D1Storage(sqliteD1());
+  const id = "a".repeat(32);
+  await storage.createLibrary({ id, tokenHash: "b".repeat(64), createdAt: NOW });
+  const first = { k: "one", c: "first" };
+  // Exercise SQLite's NOT NULL constraint after the first insert.
+  await expect(
+    storage.putRows(id, [first, { k: "two", c: null as unknown as string }]),
+  ).rejects.toThrow(/NOT NULL/);
+  expect(await storage.countRows(id)).toBe(0);
+  expect(await storage.putRows(id, [first])).toBe(1);
 });

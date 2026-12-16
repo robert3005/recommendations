@@ -74,6 +74,28 @@ describe("share service", () => {
     expect(((await read.json()) as { title: string }).title).toBe("Lisbon, updated");
   });
 
+  it("stores and serves only public fields, including for older documents", async () => {
+    const { request, put, storage } = harness();
+    const doc = postDoc();
+    const extra = {
+      ...doc,
+      editorToken: TOKEN,
+      places: doc.places.map((place) => ({
+        ...place,
+        note: "private",
+        tags: ["private"],
+        stars: 5,
+        rating: 3,
+        osmRef: { ...place.osmRef, private: true },
+      })),
+    };
+    expect((await put("walk", extra, TOKEN, "posts")).status).toBe(201);
+    const stored = await storage.get("post", "walk");
+    expect(JSON.parse(stored?.body ?? "null")).toEqual(doc);
+    await storage.update("post", "walk", JSON.stringify(extra), "2026-07-26T15:01:00.000Z");
+    expect(await (await request("/s/posts/walk")).json()).toEqual(doc);
+  });
+
   it("refuses a foreign token with 403 and leaves the document untouched", async () => {
     const { request, put } = harness();
     await put("lisbon-trip");

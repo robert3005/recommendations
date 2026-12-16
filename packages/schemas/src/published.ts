@@ -111,7 +111,10 @@ export const publishedPostSchema = z.object({
     message: `body exceeds ${PUBLISHED_LIMITS.maxBodyBytes} bytes`,
   }),
   ...stampShape,
-  places: placesSchema, // the post's projection at publish time
+  // Personal annotations belong only on lists whose owner chose to share them.
+  places: z
+    .array(publishedPlaceSchema.omit({ note: true, tags: true, stars: true, rating: true }))
+    .max(PUBLISHED_LIMITS.maxPlaces),
   list: z.object({ title: titleSchema, url: httpsUrlSchema.optional() }).optional(),
 });
 

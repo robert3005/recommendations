@@ -6,6 +6,7 @@
  * along only on an explicit credentials-included export.
  */
 import { MARKER_SHAPES } from "@placemarks/domain";
+import { validCoords } from "../../data/decisions";
 import type { LibraryArchive, LocalRepository } from "../../data/repo";
 import { downloadText } from "../../lib/download";
 
@@ -68,12 +69,7 @@ export function validateArchiveRows(a: LibraryArchive): void {
   const sections = [a.places, a.lists, a.listEntries, a.posts, a.publications];
   if (!sections.every(Array.isArray)) malformed("a section is missing");
   for (const p of a.places) {
-    if (
-      typeof p.id !== "string" ||
-      typeof p.name !== "string" ||
-      !Number.isFinite(p.lat) ||
-      !Number.isFinite(p.lng)
-    ) {
+    if (typeof p.id !== "string" || typeof p.name !== "string" || !validCoords(p.lat, p.lng)) {
       malformed("a place row is malformed");
     }
   }

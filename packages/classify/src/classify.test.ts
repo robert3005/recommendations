@@ -13,6 +13,11 @@ import { PROMPT_VERSION } from "./prompt";
 import { analysePlace, loadPlaceFolder } from "./run";
 import { type ReviewExtraction, toAnalysis, toSummary } from "./schema";
 
+function required<T>(value: T | undefined | null): T {
+  if (value == null) throw new Error("Missing test input");
+  return value;
+}
+
 const NOW = "2026-11-21T00:00:00.000Z";
 const review = (id: string, text: string): ReviewInput => ({ id, text, contentHash: `h-${id}` });
 
@@ -144,8 +149,10 @@ describe("Codex", () => {
     let seen: string[] = [];
     const run: Runner = async (_cmd, args) => {
       seen = args;
-      const out = args[args.indexOf("--output-last-message") + 1]!;
-      const schema = JSON.parse(await readFile(args[args.indexOf("--output-schema") + 1]!, "utf8"));
+      const out = required(args[args.indexOf("--output-last-message") + 1]);
+      const schema = JSON.parse(
+        await readFile(required(args[args.indexOf("--output-schema") + 1]), "utf8"),
+      );
       expect(schema.$schema).toBeUndefined();
       expect(schema.additionalProperties).toBe(false);
       await writeFile(out, JSON.stringify({ reviews: [extraction("a")] }));
@@ -298,7 +305,7 @@ describe("analysePlace", () => {
   it("analyses new reviews, writes analyses and profiles, and skips up-to-date ones next run", async () => {
     const dir = await folderWith(["a", "b", "c", "skip"]);
     const logs: string[] = [];
-    const folder = (await loadPlaceFolder(dir, (m) => logs.push(m)))!;
+    const folder = required(await loadPlaceFolder(dir, (m) => logs.push(m)));
     expect(folder.name).toBe("Tasca");
     expect(folder.reviews).toHaveLength(4);
     expect(logs.join()).toMatch(/skipped 1 review row/);
@@ -314,7 +321,7 @@ describe("analysePlace", () => {
       .trim()
       .split("\n");
     expect(lines).toHaveLength(3);
-    expect((JSON.parse(lines[0]!) as ReviewAnalysis).promptVersion).toBe(PROMPT_VERSION);
+    expect((JSON.parse(required(lines[0])) as ReviewAnalysis).promptVersion).toBe(PROMPT_VERSION);
     const profile = JSON.parse(await readFile(join(dir, "profile.json"), "utf8"));
     expect(profile.sourcePlaceKey).toBe("0x1:0x2");
 
@@ -334,7 +341,7 @@ describe("analysePlace", () => {
         throw new ClassifierError("model not supported");
       },
     };
-    const r = await analysePlace((await loadPlaceFolder(dir))!, failing, { now: () => NOW });
+    const r = await analysePlace(required(await loadPlaceFolder(dir)), failing, { now: () => NOW });
     expect(r.failed).toBe(1);
     await expect(readFile(join(dir, "profile.json"), "utf8")).rejects.toThrow();
     await expect(readFile(join(dir, "profile.broken_model.json"), "utf8")).rejects.toThrow();
@@ -342,7 +349,7 @@ describe("analysePlace", () => {
 
   it("does not write profile.json for comparison runs", async () => {
     const dir = await folderWith(["a"]);
-    await analysePlace((await loadPlaceFolder(dir))!, fake(), {
+    await analysePlace(required(await loadPlaceFolder(dir)), fake(), {
       now: () => NOW,
       writeDefaultProfile: false,
     });

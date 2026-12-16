@@ -4,7 +4,7 @@
  * what leaves. "Unpublished changes" compares the current projection's hash
  * with the publication's `lastPublishedHash`.
  */
-import type { Publication } from "@placemarks/domain";
+import { type Publication, stableStringify } from "@placemarks/domain";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { useRepo } from "../../data/RepoContext";
@@ -26,12 +26,12 @@ import {
 export function PublishControls(props: { listId: string } | { target: Publication["target"] }) {
   if ("target" in props) {
     return props.target.kind === "post" ? (
-      <PostPublishControls postId={props.target.id} />
+      <PostPublishControls key={props.target.id} postId={props.target.id} />
     ) : (
-      <ListPublishControls listId={props.target.id} />
+      <ListPublishControls key={props.target.id} listId={props.target.id} />
     );
   }
-  return <ListPublishControls listId={props.listId} />;
+  return <ListPublishControls key={props.listId} listId={props.listId} />;
 }
 
 export function ListPublishControls({ listId }: { listId: string }) {
@@ -101,6 +101,16 @@ export function ListPublishControls({ listId }: { listId: string }) {
 
   const confirmPublish = () =>
     run(async () => {
+      if (!preflight) return;
+      const current = await listPreflight(repo, listId, preflight.shareNotes);
+      if (!current || stableStringify(current) !== stableStringify(preflight)) {
+        setPreflight(undefined);
+        throw new Error("The list changed. Open the preview again to review it before publishing.");
+      }
+      // A preview is a draft. Editing it must not trigger LivePublisher.
+      if (preflight.savedShareNotes !== preflight.shareNotes) {
+        await repo.setListShareNotes(listId, preflight.shareNotes);
+      }
       if (replacingLost && publication) await abandonLostPublication(repo, publication);
       const published = await publishList(repo, listId, { alsoPublishPostIds: [...checked] });
       setOverride(published);
@@ -250,15 +260,15 @@ export function ListPublishControls({ listId }: { listId: string }) {
             <label className="mt-1.5 flex items-center gap-1.5 text-ink/70">
               <input
                 type="checkbox"
-                checked={list?.shareNotes !== false}
-                onChange={(e) =>
-                  void repo
-                    .setListShareNotes(listId, e.target.checked)
-                    .then(() => listPreflight(repo, listId))
-                    .then((next) => {
-                      if (next) setPreflight(next);
-                    })
-                }
+                disabled={busy}
+                checked={preflight.shareNotes}
+                onChange={(e) => {
+                  const shareNotes = e.target.checked;
+                  run(async () => {
+                    const next = await listPreflight(repo, listId, shareNotes);
+                    setPreflight(next);
+                  });
+                }}
                 data-testid="share-notes"
               />
               Include my notes, tags and ratings for these places

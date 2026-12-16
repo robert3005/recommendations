@@ -104,8 +104,8 @@ export class MemoryStorage implements ShareStorage, SyncStorage, InsightsCache {
   }
 
   async putRows(libraryId: string, rows: readonly { k: string; c: string }[]): Promise<number> {
-    const table = this.syncRows.get(libraryId) ?? new Map<string, StoredSyncRow>();
-    this.syncRows.set(libraryId, table);
+    const table = this.syncRows.get(libraryId);
+    if (!table) throw new Error("library not found");
     let seq = this.syncSeq.get(libraryId) ?? 0;
     for (const row of rows) {
       seq += 1;

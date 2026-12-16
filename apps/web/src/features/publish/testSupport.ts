@@ -82,6 +82,12 @@ export class StubRepo implements PublishRepo {
     return this.lists.get(id);
   }
 
+  async setListShareNotes(id: string, shareNotes: boolean) {
+    const list = this.lists.get(id);
+    if (!list) throw new Error("list not found");
+    this.lists.set(id, { ...list, shareNotes });
+  }
+
   async entriesOf(listId: string): Promise<{ entry: ListEntry; place: Place }[]> {
     return this.entries
       .filter((entry) => entry.listId === listId)

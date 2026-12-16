@@ -22,6 +22,8 @@ export function slugFromTitle(title: string): string {
 /** The walk order: the base itself, then `base-2` … `base-9`. */
 export function slugCandidates(base: string): string[] {
   const candidates = [base];
-  for (let n = 2; n <= 9; n += 1) candidates.push(`${base}-${n}`);
+  // Leave room for the suffix even when the title fills the 60-character limit.
+  const stem = base.slice(0, 58).replace(/-+$/, "");
+  for (let n = 2; n <= 9; n += 1) candidates.push(`${stem}-${n}`);
   return candidates;
 }

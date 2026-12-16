@@ -667,7 +667,7 @@ export async function resolveReviewItem(
   now: string,
 ): Promise<ReviewResolution> {
   const found = await findImportItem(repo, itemId);
-  if (!found || found.item.status !== "review") return { status: "ignored" };
+  if (found?.item.status !== "review") return { status: "ignored" };
   const { item, batch } = found;
 
   if (choice.kind === "skip") {

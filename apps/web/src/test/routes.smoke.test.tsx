@@ -19,7 +19,6 @@ vi.mock("../map/MapCanvas", () => ({
   MapCanvas: () => <div data-testid="map-canvas-stub" />,
 }));
 
-const NOW = "2026-07-26T12:00:00.000Z";
 let counter = 0;
 
 async function seededRepo() {

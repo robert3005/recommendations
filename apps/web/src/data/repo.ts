@@ -51,6 +51,7 @@ import {
   publicationTargetKey,
   rankAfter,
   rankBetween,
+  SYNC_TABLES,
   upgradeViewStars,
 } from "@placemarks/domain";
 import { newId } from "../lib/id";
@@ -1133,6 +1134,25 @@ export class DexieRepository implements LocalRepository {
             const { marker } = assignMarker(taken);
             await this.db.lists.put({ ...list, marker, updatedAt: stamp });
             worn.set(markerKey(marker), list.id);
+          }
+        }
+
+        // Restoring a previously deleted row is a new edit. Otherwise sync
+        // can send both the restored row and its old deletion in the same push.
+        for (const table of SYNC_TABLES) {
+          const keys = (a[table] ?? []).map((row) => `${table}:${row.id}`);
+          if (!keys.length) continue;
+          const deleted = await this.db.tombstones.bulkGet(keys);
+          for (const marker of deleted) {
+            if (!marker) continue;
+            const updatedAt =
+              stamp > marker.deletedAt
+                ? stamp
+                : new Date(Date.parse(marker.deletedAt) + 1).toISOString();
+            const rows = this.db.table<{ id: string; updatedAt: string }, string>(table);
+            const row = await rows.get(marker.id);
+            if (row && row.updatedAt < updatedAt) await rows.update(marker.id, { updatedAt });
+            await this.db.tombstones.delete(marker.key);
           }
         }
 

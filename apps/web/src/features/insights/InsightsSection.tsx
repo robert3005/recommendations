@@ -78,8 +78,18 @@ export function InsightsSection() {
         className="mt-2 flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          saveAccessKey(keyDraft);
-          setMessage(keyDraft.trim() ? "Access key saved on this device." : "Access key removed.");
+          const saved = saveAccessKey(keyDraft);
+          if (saved) {
+            setMessage(
+              keyDraft.trim() ? "Access key saved on this device." : "Access key removed.",
+            );
+          } else {
+            setMessage(
+              keyDraft.trim()
+                ? "Browser storage is unavailable. The key will work until you reload this page."
+                : "Browser storage is unavailable. The key was removed for this page only.",
+            );
+          }
         }}
       >
         <label className="text-xs text-ink/70" htmlFor="insights-access-key">

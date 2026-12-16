@@ -9,12 +9,18 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useSelectionStore } from "../../state/projection";
 
 export function placeFragment(placeId: string): string {
-  return `#place-${placeId}`;
+  return `#place-${encodeURIComponent(placeId)}`;
 }
 
 export function placeIdFromHash(hash: string): string | undefined {
   const match = /^#place-(.+)$/.exec(hash);
-  return match?.[1] ? decodeURIComponent(match[1]) : undefined;
+  if (!match?.[1]) return undefined;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    // A malformed fragment should not prevent a shared page from opening.
+    return undefined;
+  }
 }
 
 /**
@@ -26,8 +32,7 @@ export function placeIdFromHash(hash: string): string | undefined {
 export function usePlaceFragmentSelection(
   placeIds: readonly string[],
 ): [string | undefined, (placeId: string) => void] {
-  const idsKey = placeIds.join(" ");
-  const ids = useMemo(() => new Set(idsKey === "" ? [] : idsKey.split(" ")), [idsKey]);
+  const ids = useMemo(() => new Set(placeIds), [placeIds]);
   const selectedPlaceId = useSelectionStore((s) => s.selectedPlaceId);
   const focusPlace = useSelectionStore((s) => s.focusPlace);
   const clearSelection = useSelectionStore((s) => s.clearSelection);

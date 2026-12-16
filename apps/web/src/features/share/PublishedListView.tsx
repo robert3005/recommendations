@@ -17,7 +17,7 @@ import { NavLinks } from "../place/NavLinks";
 import { PlaceFacts } from "../place/PlaceFacts";
 import { PlaceImage } from "../place/PlaceImage";
 import { usePlaceFragmentSelection } from "./placeFragment";
-import { fetchPublishedList, PublishedDocumentError } from "./publishedDoc";
+import { fetchPublishedList, viewerQueryOptions } from "./publishedDoc";
 import { useNoindex } from "./useNoindex";
 import { MarkerGlyph, OdblAttribution, ViewerError, ViewerLoading } from "./viewerChrome";
 import { usePublishedDocProjection } from "./viewerProjection";
@@ -27,26 +27,14 @@ export function PublishedListView() {
   return <PublishedListContent slug={slug} />;
 }
 
-/** Only transport failures retry; gone/not-found are answers, not errors. */
-function retryUnreachableOnce(failureCount: number, error: unknown): boolean {
-  return (
-    error instanceof PublishedDocumentError && error.reason === "unreachable" && failureCount < 1
-  );
-}
-
 export function PublishedListContent({ slug }: { slug: string }) {
   useNoindex();
   const query = useQuery({
     queryKey: ["published", "list", slug],
     queryFn: ({ signal }) => fetchPublishedList(slug, signal),
-    retry: retryUnreachableOnce,
-    // A shared list is live (spec/src/sharing.md §Live pages): an open page
-    // picks up the curator's next version on its own — on return to the tab
-    // and, while it stays open, about once a minute (the service's cache window).
-    refetchOnWindowFocus: true,
-    refetchInterval: 60_000,
+    ...viewerQueryOptions,
   });
-  const doc = query.data;
+  const doc = query.isError ? undefined : query.data;
   const placeIds = useMemo(() => (doc?.places ?? []).map((place) => place.id), [doc]);
   const [selectedId, select] = usePlaceFragmentSelection(placeIds);
   const docKey = `list:${slug}`;

@@ -14,6 +14,7 @@ import type { PlaceProfile, ReviewInput } from "@placemarks/domain";
 import { sourcePlaceKeySchema } from "@placemarks/schemas";
 import { bearerToken, sha256Hex, timingSafeEqualHex } from "@placemarks/service-kit";
 import type { Hono } from "hono";
+import { readBody } from "./requestBody";
 
 export interface InsightsStorage {
   getInsights(sourcePlaceKey: string): Promise<{ body: string; fetchedAt: string } | undefined>;
@@ -122,8 +123,8 @@ export function mountInsights(app: Hono, options: InsightsOptions): void {
       return c.text("wrong access key", 403, NO_STORE);
     }
 
-    const raw = await c.req.text();
-    if (raw.length > INSIGHTS_LIMITS.requestBytes) return c.text("too large", 413, NO_STORE);
+    const raw = await readBody(c.req.raw, INSIGHTS_LIMITS.requestBytes);
+    if (raw === undefined) return c.text("too large", 413, NO_STORE);
     let body: Record<string, unknown>;
     try {
       const parsed: unknown = JSON.parse(raw);
@@ -162,8 +163,8 @@ export function mountInsights(app: Hono, options: InsightsOptions): void {
     let fetched: FetchedPlace | undefined;
     try {
       fetched = await fetchPlace(request);
-    } catch (error) {
-      return c.text(`review download failed: ${message(error)}`, 502, NO_STORE);
+    } catch {
+      return c.text("The review provider could not download these reviews.", 502, NO_STORE);
     }
     if (!fetched) return c.text("Google has no listing for this place", 404, NO_STORE);
 
@@ -187,7 +188,13 @@ export function mountInsights(app: Hono, options: InsightsOptions): void {
           previous,
         );
       } catch (error) {
-        return c.text(`classification failed: ${message(error)}`, 502, NO_STORE);
+        // Provider messages can include request content. Keep only the status.
+        const status = error instanceof Error && /^Anthropic API [45]\d{2}\b/.exec(error.message);
+        return c.text(
+          status ? `Classification failed (${status[0]}).` : "Classification failed.",
+          502,
+          NO_STORE,
+        );
       }
       if (!profile) return c.text("classification failed: no review was read", 502, NO_STORE);
     }
@@ -210,8 +217,4 @@ export function mountInsights(app: Hono, options: InsightsOptions): void {
       "X-Insights": "fetched",
     });
   });
-}
-
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

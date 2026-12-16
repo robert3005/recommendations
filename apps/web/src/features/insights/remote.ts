@@ -17,7 +17,12 @@ import { placeSourceKey } from "./hooks";
 
 const KEY_STORAGE = "placemarks.insightsAccessKey";
 
+// Keep the current tab usable when the browser blocks storage. An empty
+// fallback also masks an older key when removing it from storage failed.
+let temporaryKey: string | undefined;
+
 export function readAccessKey(): string | undefined {
+  if (temporaryKey !== undefined) return temporaryKey || undefined;
   try {
     return localStorage.getItem(KEY_STORAGE)?.trim() || undefined;
   } catch {
@@ -25,14 +30,16 @@ export function readAccessKey(): string | undefined {
   }
 }
 
-export function saveAccessKey(key: string): void {
+export function saveAccessKey(key: string): boolean {
   try {
     if (key.trim()) localStorage.setItem(KEY_STORAGE, key.trim());
     else localStorage.removeItem(KEY_STORAGE);
+    temporaryKey = undefined;
   } catch {
-    // Private mode: the key lasts for this page only.
+    temporaryKey = key.trim();
   }
-  notify();
+  setState({});
+  return temporaryKey === undefined;
 }
 
 /** The service's answer (services/share/src/insights.ts InsightsPayload). */
@@ -160,6 +167,7 @@ export interface QueueState {
 let state: QueueState = { queued: 0, done: 0, failed: 0, running: false };
 const listeners = new Set<() => void>();
 const pending = new Map<string, InsightsTarget>();
+const inFlight = new Set<string>();
 let runner: Promise<void> | undefined;
 
 function notify() {
@@ -206,7 +214,7 @@ export function queueInsights(places: InsightsTarget[], now: () => string): numb
   let added = 0;
   for (const place of places) {
     const key = placeSourceKey(place);
-    if (!key || pending.has(key)) continue;
+    if (!key || pending.has(key) || inFlight.has(key)) continue;
     pending.set(key, place);
     added++;
   }
@@ -240,6 +248,7 @@ async function run(now: () => string): Promise<void> {
       if (next.done) return;
       const [key, place] = next.value;
       pending.delete(key);
+      inFlight.add(key);
       try {
         await fetchPlaceInsights(place, { now: now() });
         setState({ done: state.done + 1 });
@@ -254,6 +263,8 @@ async function run(now: () => string): Promise<void> {
           return;
         }
         setState({ failed: state.failed + 1, error: `${place.name}: ${e.message}` });
+      } finally {
+        inFlight.delete(key);
       }
     }
   };

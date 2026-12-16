@@ -48,7 +48,7 @@ describe("publish-time link rewrite", () => {
     );
 
     const preflight = await postPreflight(repo, main.id);
-    expect(preflight?.listOffer).toEqual({ listId: list.id, title: "Rewrite Food Crawl" });
+    expect(preflight?.listOffer).toMatchObject({ listId: list.id, title: "Rewrite Food Crawl" });
     // The published write-up and the dangling id are NOT offered; the draft is.
     expect(preflight?.unpublishedLinkedPosts).toEqual([
       { id: draft.id, title: "The Long Version" },

@@ -10,12 +10,15 @@
 import {
   libraryIdSchema,
   parsePublishedDocument,
+  RESERVED_SLUGS,
   SYNC_LIMITS,
+  slugSchema,
   syncPushSchema,
 } from "@placemarks/schemas";
-import { bearerToken, sha256Hex, timingSafeEqualHex, utf8Bytes } from "@placemarks/service-kit";
+import { bearerToken, sha256Hex, timingSafeEqualHex } from "@placemarks/service-kit";
 import { Hono } from "hono";
 import { type InsightsOptions, mountInsights } from "./insights";
+import { readBody } from "./requestBody";
 import { type FetchLike, resolveShortLink } from "./resolveLink";
 import type { DocumentKind, InsightsCache, ShareStorage, SyncStorage } from "./storage";
 
@@ -41,29 +44,7 @@ export const LIMITS = {
   resolvesPerMinute: 20,
 } as const;
 
-/** Public slugs: normalised (domain slugFromTitle), never secrets. */
-const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
-
-export const RESERVED_SLUGS = new Set([
-  "api",
-  "admin",
-  "app",
-  "assets",
-  "help",
-  "l",
-  "list",
-  "lists",
-  "login",
-  "p",
-  "post",
-  "posts",
-  "review",
-  "s",
-  "settings",
-  "share",
-  "static",
-  "www",
-]);
+export { RESERVED_SLUGS };
 
 const MUTATION_HEADERS = { "Cache-Control": "no-store" } as const;
 
@@ -134,18 +115,20 @@ export function createShareApp({
       const doc = await storage.get(kind, c.req.param("slug"));
       if (!doc) return c.text("not found", 404, PUBLIC_HEADERS);
       if (doc.revokedAt !== null) return c.text("gone", 410, PUBLIC_HEADERS);
-      const etag = `"${await sha256Hex(doc.body)}"`;
+      // Older writes stored the entire request, including unrecognised fields.
+      const body = JSON.stringify(parsePublishedDocument(kind, JSON.parse(doc.body)));
+      const etag = `"${await sha256Hex(body)}"`;
       if (c.req.header("if-none-match") === etag) {
         return c.body(null, 304, { ...PUBLIC_HEADERS, ETag: etag });
       }
-      return c.body(doc.body, 200, { ...PUBLIC_HEADERS, ...JSON_TYPE, ETag: etag });
+      return c.body(body, 200, { ...PUBLIC_HEADERS, ...JSON_TYPE, ETag: etag });
     });
 
     app.put(`/s/${collection}/:slug`, async (c) => {
       const token = bearerToken(c.req.header("authorization"));
       if (!token) return c.text("missing editor token", 401, MUTATION_HEADERS);
       const slug = c.req.param("slug");
-      if (!SLUG_PATTERN.test(slug)) return c.text("invalid slug", 400, MUTATION_HEADERS);
+      if (!slugSchema.safeParse(slug).success) return c.text("invalid slug", 400, MUTATION_HEADERS);
       if (RESERVED_SLUGS.has(slug)) return c.text("reserved slug", 400, MUTATION_HEADERS);
       const tokenHash = await sha256Hex(token);
       // The abuse quota applies before any attacker-controlled parsing —
@@ -154,8 +137,8 @@ export function createShareApp({
       const hits = await storage.hit(`m:${tokenHash}:${source}`, 60_000, Date.now());
       if (hits > LIMITS.mutationsPerMinute) return c.text("rate limited", 429, MUTATION_HEADERS);
 
-      const raw = await c.req.text();
-      if (utf8Bytes(raw) > LIMITS.requestBytes) {
+      const raw = await readBody(c.req.raw, LIMITS.requestBytes);
+      if (raw === undefined) {
         return c.text("payload too large", 413, MUTATION_HEADERS);
       }
       let json: unknown;
@@ -164,12 +147,12 @@ export function createShareApp({
       } catch {
         return c.text("invalid JSON", 400, MUTATION_HEADERS);
       }
+      let body: string;
       try {
-        parsePublishedDocument(kind, json);
+        body = JSON.stringify(parsePublishedDocument(kind, json));
       } catch {
         return c.text("invalid document", 400, MUTATION_HEADERS);
       }
-      const body = JSON.stringify(json);
 
       const at = now();
       const response = JSON.stringify({ slug });
@@ -296,8 +279,8 @@ function mountSync(app: Hono, storage: ServiceOptions["storage"], now: () => str
   app.post("/y/:library/rows", async (c) => {
     const auth = await authorise(c, { claim: false });
     if (auth instanceof Response) return auth;
-    const raw = await c.req.text();
-    if (utf8Bytes(raw) > SYNC_LIMITS.requestBytes) return c.text("payload too large", 413);
+    const raw = await readBody(c.req.raw, SYNC_LIMITS.requestBytes);
+    if (raw === undefined) return c.text("payload too large", 413);
     let json: unknown;
     try {
       json = JSON.parse(raw);

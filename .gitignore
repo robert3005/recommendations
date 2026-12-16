@@ -8,4 +8,5 @@ playwright-report/
 *.local
 *.log
 .pnpm-store/
+.wrangler/
 spec/book/

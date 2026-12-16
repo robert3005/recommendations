@@ -119,6 +119,7 @@ export function PreflightDialog({
             <label key={offer.id} className="mt-1 flex items-center gap-1.5 text-ink/70">
               <input
                 type="checkbox"
+                disabled={busy}
                 checked={checked.has(offer.id)}
                 onChange={() => onToggle(offer.id)}
                 data-testid="preflight-offer"
@@ -145,6 +146,7 @@ export function PreflightDialog({
         </button>
         <button
           type="button"
+          disabled={busy}
           onClick={onCancel}
           className="rounded-pill px-2.5 py-1 text-ink/70 hover:bg-hairline"
         >

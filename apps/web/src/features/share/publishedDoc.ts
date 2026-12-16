@@ -23,6 +23,19 @@ export class PublishedDocumentError extends Error {
   }
 }
 
+/** Both kinds of live page pick up changes and revocations on focus and while open. */
+export const viewerQueryOptions = {
+  staleTime: 0,
+  gcTime: 0,
+  refetchOnWindowFocus: true,
+  refetchInterval: 60_000,
+  retry(failureCount: number, error: unknown) {
+    return (
+      error instanceof PublishedDocumentError && error.reason === "unreachable" && failureCount < 1
+    );
+  },
+};
+
 // Kept in its own module so the always-mounted live publisher can build
 // share URLs without pulling the document schemas (and zod) into the shell.
 export { shareDocumentUrl };

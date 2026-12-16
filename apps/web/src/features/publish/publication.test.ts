@@ -97,6 +97,17 @@ describe("publishList", () => {
     expect(base.title).toBe("Rival");
   });
 
+  it("skips reserved slugs and leaves room for suffixes on long titles", async () => {
+    const repo = new StubRepo();
+    const reserved = repo.seedList("Settings", PLACES);
+    expect((await publishList(repo, reserved.id)).slug).toBe("settings-2");
+    const title = `${"a".repeat(57)}-bc`;
+    const first = repo.seedList(title, PLACES);
+    const second = repo.seedList(title, PLACES);
+    expect((await publishList(repo, first.id)).slug).toBe(title);
+    expect((await publishList(repo, second.id)).slug).toBe(`${"a".repeat(57)}-2`);
+  });
+
   it("unpublish tombstones the slug; republish claims a new one under a new token", async () => {
     const repo = new StubRepo();
     const list = repo.seedList("Tombstone Then Return", PLACES);
@@ -211,6 +222,17 @@ describe("live, versioned pages", () => {
     expect(hosted.description).toBe("Now with an intro.");
   });
 
+  it("never recreates an unpublished page from a delayed live update", async () => {
+    const repo = new StubRepo();
+    const list = repo.seedList("Delayed Live Update", PLACES);
+    const first = await publishList(repo, list.id);
+    repo.lists.set(list.id, { ...list, name: "Keep this edit private" });
+    await unpublish(repo, first);
+    await expect(republish(repo, first)).rejects.toThrow("live update");
+    expect(repo.publications).toHaveLength(1);
+    expect((await getHosted("lists", "keep-this-edit-private")).status).toBe(404);
+  });
+
   it("never lists a page switched to manual, or one this device cannot update", async () => {
     const repo = new StubRepo();
     const list = repo.seedList("Manual Weekend", PLACES);
@@ -220,6 +242,7 @@ describe("live, versioned pages", () => {
     const row = repo.publications.find((p) => p.id === publication.id);
     if (!row) throw new Error("no row");
     row.live = false;
+    await expect(republish(repo, publication)).rejects.toThrow("live update");
     expect(await stalePublications(repo)).toEqual([]);
 
     row.live = true;

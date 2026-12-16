@@ -43,7 +43,7 @@ const review = (id: string, text: string, rating = 5) => ({
   extracted_snippet: { original: text },
   likes: 2,
   user: { name: `User ${id}`, link: `https://www.google.com/maps/contrib/${id}` },
-  images: ["https://lh5.googleusercontent.com/p/r" + id],
+  images: [`https://lh5.googleusercontent.com/p/r${id}`],
 });
 
 /** Records every request and answers from a routing function. */

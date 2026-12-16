@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { RepoProvider } from "../../data/RepoContext";
 import { PostPublishControls } from "./PostPublishControls";
 import { PublishControls } from "./PublishControls";
+import { publishList, stalePublications } from "./publication";
 import { getHosted, StubRepo } from "./testSupport";
 
 type AnyRepo = Parameters<typeof RepoProvider>[0]["repo"];
@@ -20,6 +21,52 @@ const PLACES = [
 ];
 
 describe("PublishControls preflight", () => {
+  it("keeps the notes checkbox local until confirmation, including on live pages", async () => {
+    const user = userEvent.setup();
+    const repo = new StubRepo();
+    const list = repo.seedList("Notes preview", PLACES);
+    for (const place of repo.places.values()) place.note = "My private notes";
+    await repo.setListShareNotes(list.id, false);
+    await publishList(repo, list.id);
+    render(
+      <RepoProvider repo={repo as unknown as AnyRepo}>
+        <PublishControls listId={list.id} />
+      </RepoProvider>,
+    );
+    await user.click(await screen.findByTestId("publish-update"));
+    await user.click(await screen.findByTestId("share-notes"));
+    expect(await screen.findAllByTestId("preflight-personal")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect((await repo.getList(list.id))?.shareNotes).toBe(false);
+    expect(await stalePublications(repo)).toEqual([]);
+    await user.click(screen.getByTestId("publish-update"));
+    expect(await screen.findByTestId("share-notes")).not.toBeChecked();
+    await user.click(screen.getByTestId("share-notes"));
+    await screen.findAllByTestId("preflight-personal");
+    await user.click(screen.getByTestId("confirm-publish-list"));
+    await waitFor(() => expect(screen.queryByTestId("publish-preflight")).toBeNull());
+    expect((await repo.getList(list.id))?.shareNotes).toBe(true);
+    expect(await (await getHosted("lists", "notes-preview")).text()).toContain("My private notes");
+  });
+
+  it("refuses a stale preview when another tab switches off notes", async () => {
+    const user = userEvent.setup();
+    const repo = new StubRepo();
+    const list = repo.seedList("Stale preview", PLACES);
+    render(
+      <RepoProvider repo={repo as unknown as AnyRepo}>
+        <PublishControls listId={list.id} />
+      </RepoProvider>,
+    );
+    await user.click(await screen.findByTestId("publish-list"));
+    await screen.findByTestId("publish-preflight");
+    await repo.setListShareNotes(list.id, false);
+    await user.click(screen.getByTestId("confirm-publish-list"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The list changed");
+    expect((await repo.getList(list.id))?.shareNotes).toBe(false);
+    expect(repo.publications).toHaveLength(0);
+  });
+
   it("disclose title and places+coords, offers the list's unpublished posts, and sends nothing until confirmed", async () => {
     const user = userEvent.setup();
     const repo = new StubRepo();
@@ -69,6 +116,7 @@ describe("PostPublishControls preflight", () => {
     const user = userEvent.setup();
     const repo = new StubRepo();
     const list = repo.seedList("Alongside Crawl", PLACES);
+    for (const place of repo.places.values()) place.note = "List only";
     const post = repo.seedPost(
       { kind: "list", listId: list.id },
       "Alongside Crawl Guide",
@@ -92,7 +140,9 @@ describe("PostPublishControls preflight", () => {
     expect(screen.getByTestId("preflight-list-ref")).toHaveTextContent("Alongside Crawl");
     expect(screen.getByTestId("preflight-list-ref")).toHaveTextContent("name only");
 
+    expect(screen.queryByTestId("preflight-personal")).toBeNull();
     await user.click(screen.getByTestId("preflight-offer"));
+    expect(screen.getAllByTestId("preflight-personal")[0]).toHaveTextContent("List only");
     await user.click(screen.getByTestId("confirm-publish-post"));
 
     await waitFor(() => {

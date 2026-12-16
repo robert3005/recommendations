@@ -81,6 +81,12 @@ describe("POST /i/places", () => {
     expect(fetchPlace).not.toHaveBeenCalled();
   });
 
+  it("limits the request in bytes even for multibyte place names", async () => {
+    const { post, fetchPlace } = setup();
+    expect((await post({ sourcePlaceKey: KEY, name: "東".repeat(1500) })).status).toBe(413);
+    expect(fetchPlace).not.toHaveBeenCalled();
+  });
+
   it("rejects a malformed place key", async () => {
     const { post } = setup();
     expect((await post({ sourcePlaceKey: "ChIJ123" })).status).toBe(400);
@@ -138,14 +144,25 @@ describe("POST /i/places", () => {
     expect(fetchPlace).toBeDefined();
   });
 
+  it("does not echo provider error details into the browser", async () => {
+    const { post } = setup({
+      fetchPlace: async () => {
+        throw new Error("provider request with private content");
+      },
+    });
+    const res = await post({ sourcePlaceKey: KEY });
+    expect(res.status).toBe(502);
+    expect(await res.text()).not.toContain("private content");
+  });
+
   it("reports a failed classification and caches nothing", async () => {
     const classify = vi.fn(async () => {
-      throw new Error("Anthropic API 401");
+      throw new Error("Anthropic API 401: private content");
     });
     const { post } = setup({ classify });
     const res = await post({ sourcePlaceKey: KEY });
     expect(res.status).toBe(502);
-    expect(await res.text()).toContain("Anthropic API 401");
+    expect(await res.text()).toBe("Classification failed (Anthropic API 401).");
     await post({ sourcePlaceKey: KEY });
     expect(classify).toHaveBeenCalledTimes(2);
   });

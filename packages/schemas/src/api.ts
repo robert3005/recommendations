@@ -9,7 +9,7 @@ import { z } from "zod";
 export const slugSchema = z
   .string()
   .min(1)
-  .max(80)
+  .max(60)
   .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, "lowercase letters, digits, hyphens");
 
 export const RESERVED_SLUGS = new Set([
@@ -40,7 +40,8 @@ export function normalizeSlug(raw: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+    .slice(0, 60)
+    .replace(/-+$/, "");
 }
 
 /** URL path segment ↔ document kind: /s/lists/:slug carries a "list" document. */

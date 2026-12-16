@@ -16,8 +16,8 @@ export const SYNC_LIMITS = {
   cipherChars: 131_072,
   /** Whole push body, bytes. */
   requestBytes: 4_194_304,
-  /** Rows returned per pull. */
-  rowsPerPull: 500,
+  /** Bound the D1 result even when every ciphertext is at its size limit. */
+  rowsPerPull: 200,
   /** Rows one library may hold (places, lists, entries, posts, views, deletion markers). */
   rowsPerLibrary: 100_000,
   /** Requests per (library, source) per minute. */

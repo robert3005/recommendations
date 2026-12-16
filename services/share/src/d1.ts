@@ -26,6 +26,7 @@ interface D1PreparedStatement {
 }
 
 export interface D1Like {
+  batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
   prepare(sql: string): D1PreparedStatement;
 }
 
@@ -124,20 +125,17 @@ export class D1Storage implements ShareStorage, SyncStorage, InsightsCache {
     // ISO-8601 "T" timestamps compare chronologically as TEXT.
     const nowIso = new Date(now).toISOString();
     const resetAtIso = new Date(now + windowMs).toISOString();
-    await this.db
+    const row = await this.db
       .prepare(
         "INSERT INTO rate (bucket, count, reset_at) VALUES (?1, 1, ?2) " +
           "ON CONFLICT(bucket) DO UPDATE SET " +
           "count = CASE WHEN rate.reset_at > ?3 THEN rate.count + 1 ELSE 1 END, " +
-          "reset_at = CASE WHEN rate.reset_at > ?3 THEN rate.reset_at ELSE ?2 END",
+          "reset_at = CASE WHEN rate.reset_at > ?3 THEN rate.reset_at ELSE ?2 END RETURNING count",
       )
       .bind(bucket, resetAtIso, nowIso)
-      .run();
-    const row = await this.db
-      .prepare("SELECT count FROM rate WHERE bucket = ?1")
-      .bind(bucket)
       .first<{ count: number }>();
-    return row?.count ?? 1;
+    if (!row) throw new Error("rate counter missing");
+    return row.count;
   }
 
   // ---------- sync (spec/src/sync.md §The service) ----------
@@ -164,27 +162,25 @@ export class D1Storage implements ShareStorage, SyncStorage, InsightsCache {
   }
 
   async putRows(libraryId: string, rows: readonly { k: string; c: string }[]): Promise<number> {
-    // Reserve a block of sequence numbers in one atomic statement, then write
-    // each row under its own number. A reader that pulls mid-push sees a
-    // prefix of the block and picks the rest up on its next pull — numbers
-    // only ever grow, so nothing is skipped.
-    const reserved = await this.db
-      .prepare("UPDATE libraries SET seq = seq + ?1 WHERE id = ?2 RETURNING seq")
-      .bind(rows.length, libraryId)
-      .first<{ seq: number }>();
-    if (!reserved) throw new Error("library not found");
-    let seq = reserved.seq - rows.length;
-    for (const row of rows) {
-      seq += 1;
-      await this.db
-        .prepare(
-          "INSERT INTO sync_rows (library_id, k, c, seq) VALUES (?1, ?2, ?3, ?4) " +
-            "ON CONFLICT(library_id, k) DO UPDATE SET c = excluded.c, seq = excluded.seq",
-        )
-        .bind(libraryId, row.k, row.c, seq)
-        .run();
-    }
-    return reserved.seq;
+    // Commit the counter and rows together. A concurrent push must never
+    // expose a higher cursor before all earlier rows are visible to readers.
+    const [reserved] = await this.db.batch([
+      this.db
+        .prepare("UPDATE libraries SET seq = seq + ?1 WHERE id = ?2 RETURNING seq")
+        .bind(rows.length, libraryId),
+      ...rows.map((row, index) =>
+        this.db
+          .prepare(
+            "INSERT INTO sync_rows (library_id, k, c, seq) " +
+              "SELECT id, ?2, ?3, seq - ?4 FROM libraries WHERE id = ?1 " +
+              "ON CONFLICT(library_id, k) DO UPDATE SET c = excluded.c, seq = excluded.seq",
+          )
+          .bind(libraryId, row.k, row.c, rows.length - 1 - index),
+      ),
+    ]);
+    const result = reserved?.results?.[0] as { seq: number } | undefined;
+    if (!result) throw new Error("library not found");
+    return result.seq;
   }
 
   async changesSince(libraryId: string, since: number, limit: number): Promise<StoredSyncRow[]> {
@@ -206,7 +202,9 @@ export class D1Storage implements ShareStorage, SyncStorage, InsightsCache {
   }
 
   async deleteLibrary(id: string): Promise<void> {
-    await this.db.prepare("DELETE FROM sync_rows WHERE library_id = ?1").bind(id).run();
-    await this.db.prepare("DELETE FROM libraries WHERE id = ?1").bind(id).run();
+    await this.db.batch([
+      this.db.prepare("DELETE FROM sync_rows WHERE library_id = ?1").bind(id),
+      this.db.prepare("DELETE FROM libraries WHERE id = ?1").bind(id),
+    ]);
   }
 }

@@ -5,10 +5,11 @@
  * ODbL attribution exactly when a published place has an osmRef. A revoked
  * slug is a designed "gone" state.
  */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { useProjectionStore } from "../../state/projection";
 import { PublishedListContent } from "./PublishedListView";
 import { PublishedPostContent } from "./PublishedPostView";
 
@@ -120,6 +121,13 @@ describe("PublishedListView", () => {
     );
   });
 
+  it("still opens when a pasted place fragment has a malformed escape", async () => {
+    await putDoc("lists", "bad-fragment", listDoc);
+    window.location.hash = "#place-broken%XX";
+    renderWithQuery(<PublishedListContent slug="bad-fragment" />);
+    expect(await screen.findByText("Café Central")).toBeInTheDocument();
+  });
+
   it("maps a #place-<id> fragment to the selected place", async () => {
     await putDoc("lists", "viewer-test-fragment", { ...listDoc, title: "Viewer Test Fragment" });
     window.location.hash = "#place-place-pin";
@@ -148,6 +156,32 @@ describe("PublishedListView", () => {
 });
 
 describe("PublishedPostView", () => {
+  it("removes a revoked article and its pins on return to the tab", async () => {
+    const slug = "viewer-live-post";
+    await putDoc("posts", slug, {
+      v: 1,
+      kind: "post",
+      title: "Live article",
+      body: "Published",
+      places: listDoc.places,
+    });
+    renderWithQuery(<PublishedPostContent slug={slug} />);
+    await screen.findByText("Live article");
+    await fetch(new URL(`/s/posts/${slug}`, window.location.href), {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${TOKEN}` },
+    });
+    try {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      expect(await screen.findByTestId("published-error")).toHaveAttribute("data-reason", "gone");
+      expect(screen.queryByText("Live article")).toBeNull();
+      expect(useProjectionStore.getState().projection).toMatchObject({ places: [] });
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  });
+
   it("renders the article with its list chip; no attribution without osmRef", async () => {
     await putDoc("posts", "viewer-test-post", {
       v: 1,

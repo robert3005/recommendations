@@ -21,7 +21,10 @@ describe("edge cache entries", () => {
 
   it("leave an unencoded asset unencoded", async () => {
     const body = new TextEncoder().encode("{}").buffer;
-    const entry = toCacheEntry(body, new Response(body, { headers: { "Content-Type": "application/json" } }));
+    const entry = toCacheEntry(
+      body,
+      new Response(body, { headers: { "Content-Type": "application/json" } }),
+    );
     const hit = await fromCacheEntry(entry);
     expect(hit.headers.get("Content-Encoding")).toBeNull();
     expect(await hit.text()).toBe("{}");

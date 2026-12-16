@@ -4,7 +4,7 @@
  * preflight disclosure. The preflight offers to publish
  * linked-but-unpublished posts, and a list post's list, alongside.
  */
-import type { Publication } from "@placemarks/domain";
+import { type Publication, stableStringify } from "@placemarks/domain";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { useRepo } from "../../data/RepoContext";
@@ -68,6 +68,11 @@ export function PostPublishControls({ postId }: { postId: string }) {
 
   const confirmPublish = () =>
     run(async () => {
+      const current = await postPreflight(repo, postId);
+      if (!current || stableStringify(current) !== stableStringify(preflight)) {
+        setPreflight(undefined);
+        throw new Error("The post or its list changed. Open the preview again before publishing.");
+      }
       if (replacingLost && publication) await abandonLostPublication(repo, publication);
       const published = await publishPost(repo, postId, {
         publishListAlongside: checked.has(LIST_OFFER),
@@ -86,6 +91,7 @@ export function PostPublishControls({ postId }: { postId: string }) {
       setOverride({ ...publication, revokedAt, updatedAt: revokedAt });
     });
 
+  const alongside = checked.has(LIST_OFFER) ? preflight?.listOffer?.doc : undefined;
   const pageUrl = live ? publicUrl("post", publication.slug) : undefined;
 
   const offers: PreflightOfferOption[] = preflight
@@ -226,7 +232,16 @@ export function PostPublishControls({ postId }: { postId: string }) {
         <PreflightDialog
           heading="Exactly this becomes public:"
           title={preflight.doc.title}
-          places={preflight.doc.places}
+          places={alongside?.places ?? preflight.doc.places}
+          intro={alongside?.description}
+          author={alongside?.author}
+          extra={
+            alongside ? (
+              <p className="mt-2 font-medium text-ink" data-testid="alongside-disclosure">
+                The list will also be public, including any notes, tags and ratings shown below.
+              </p>
+            ) : undefined
+          }
           body={preflight.doc.body}
           {...(preflight.doc.list ? { listRef: preflight.doc.list } : {})}
           offers={offers}
