@@ -97,6 +97,7 @@ describe("Phase 0 basemap recovery evidence", () => {
     expect(map).toBeDefined();
 
     act(() => {
+      map?.emit("style.load");
       map?.emit("load");
       map?.emit("error", { error: new Error("tile request failed") });
       map?.emit("idle");
@@ -118,6 +119,7 @@ describe("Phase 0 basemap recovery evidence", () => {
     expect(map).toBeDefined();
 
     act(() => {
+      map?.emit("style.load");
       map?.emit("load");
       map?.emit("error", { error: new Error("basemap tile request failed") });
       map?.emit("data", {
@@ -144,6 +146,7 @@ describe("Phase 0 basemap recovery evidence", () => {
     expect(map).toBeDefined();
 
     act(() => {
+      map?.emit("style.load");
       map?.emit("load");
       map?.emit("error", { error: new Error("basemap tile request failed") });
       map?.emit("data", {

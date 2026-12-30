@@ -11,6 +11,7 @@ import { placeKindLine, starsFromLegacyRating } from "@psst/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { useOnline } from "../../lib/useOnline";
 import { RatingStars } from "../library/Stars";
 import { OwnTag } from "../library/TagChip";
 import { NavLinks } from "../place/NavLinks";
@@ -29,10 +30,12 @@ export function PublishedListView() {
 
 export function PublishedListContent({ slug }: { slug: string }) {
   useNoindex();
+  const online = useOnline();
   const query = useQuery({
     queryKey: ["published", "list", slug],
     queryFn: ({ signal }) => fetchPublishedList(slug, signal),
     ...viewerQueryOptions,
+    enabled: online,
   });
   const doc = query.isError ? undefined : query.data;
   const placeIds = useMemo(() => (doc?.places ?? []).map((place) => place.id), [doc]);
@@ -40,7 +43,13 @@ export function PublishedListContent({ slug }: { slug: string }) {
   const docKey = `list:${slug}`;
   usePublishedDocProjection(docKey, doc?.places ?? [], doc?.marker);
 
-  if (query.isPending) return <ViewerLoading docKey={docKey} label="Loading shared list…" />;
+  if (query.isPending)
+    return (
+      <ViewerLoading
+        docKey={docKey}
+        label={online ? "Loading shared list…" : "Reconnect to open this shared list."}
+      />
+    );
   if (query.isError) return <ViewerError docKey={docKey} error={query.error} />;
   const document = query.data;
 

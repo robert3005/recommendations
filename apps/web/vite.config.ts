@@ -197,8 +197,24 @@ export default defineConfig(({ command, mode }) => {
         workbox: {
           // json included so a locally-served style (e.g. the e2e fixture) renders offline.
           globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,woff2,json}"],
-          // Never cache map tiles or OSM services — provider policies forbid bulk caching.
-          runtimeCaching: [],
+          // Reuse only public assets already viewed through our own tile
+          // service. No prefetch, third-party providers, API or sync traffic.
+          runtimeCaching: [
+            {
+              urlPattern:
+                /^https:\/\/tiles\.psst\.place\/(?:[a-z0-9-]+\/\d+\/\d+\/\d+\.mvt|fonts\/[^?]+\.pbf|sprites\/[^?]+\.(?:json|png))$/,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "psst-basemap",
+                cacheableResponse: { statuses: [200, 204] },
+                expiration: {
+                  maxEntries: 256,
+                  maxAgeSeconds: 7 * 24 * 60 * 60,
+                  purgeOnQuotaError: true,
+                },
+              },
+            },
+          ],
         },
         manifest: {
           name: "Psst",

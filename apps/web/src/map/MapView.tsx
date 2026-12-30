@@ -11,6 +11,7 @@ import type { FeatureCollection } from "geojson";
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { OSM_ATTRIBUTION, VIEWPORT_DEBOUNCE_MS } from "../config";
+import { useOnline } from "../lib/useOnline";
 import { PLATE_SCENE, type PlateScene, type PlateScheme } from "./basemapStyle";
 
 export interface PlacePinFeature {
@@ -287,6 +288,9 @@ export function MapView({
   selectedIdRef.current = selectedPlaceId;
   // A basemap that never establishes itself is a designed state, not a blank
   // canvas (spec/src/map-view.md §Accessibility and failure).
+  const online = useOnline();
+  const latestStyle = useRef({ styleUrl, basemapLayers });
+  latestStyle.current = { styleUrl, basemapLayers };
   const [unavailable, setUnavailable] = useState(false);
   const overlayFontLayout = () => (overlayFont ? { "text-font": [overlayFont] } : {});
   // The selection the camera keeps centred until the user moves the map.
@@ -355,9 +359,33 @@ export function MapView({
     // designed unavailable state. Clearing requires positive evidence of
     // recovery (successful data traffic), never merely a failed request cycle
     // going idle (spec/src/map-view.md §Accessibility and failure).
+    let needsRetry = false;
+    let styleReady = false;
+    let fallback = false;
     map.on("error", () => {
+      needsRetry = true;
       setUnavailable(true);
+      // A hosted style can fail before MapLibre has anything to draw.
+      // An empty local style still supports our pins, clusters and labels.
+      if (!styleReady && !fallback && typeof latestStyle.current.styleUrl === "string") {
+        fallback = true;
+        map.setStyle({ version: 8, sources: {}, layers: [] }, { diff: false });
+      }
     });
+    const retryBasemap = () => {
+      if (!needsRetry) return;
+      needsRetry = false;
+      fallback = false;
+      styleReady = false;
+      const { styleUrl, basemapLayers } = latestStyle.current;
+      // Reload failed sources and sprites on the same canvas and camera.
+      const style =
+        typeof styleUrl === "string" || !basemapLayers
+          ? styleUrl
+          : { ...styleUrl, layers: basemapLayers };
+      map.setStyle(style, { diff: false });
+    };
+    window.addEventListener("online", retryBasemap);
     map.on("data", (event) => {
       // Only BASEMAP traffic is recovery evidence — our own local GeoJSON
       // sources load fine while the basemap is down, and a source's request
@@ -367,12 +395,16 @@ export function MapView({
         sourceDataType?: string;
       };
       if (OUR_SOURCE_IDS.includes(sourceId as (typeof OUR_SOURCE_IDS)[number])) return;
-      if (sourceDataType === "idle") return;
+      if (fallback || sourceDataType === "idle") return;
       setUnavailable(false);
     });
 
-    map.on("load", () => {
-      setUnavailable(false);
+    // style.load precedes tile downloads and fires again on reconnect.
+    // Keep gesture handlers outside it so each tap is handled only once.
+    map.on("style.load", () => {
+      styleReady = true;
+      if (!fallback) setUnavailable(false);
+      if (map.getSource("saved")) return;
       // Library pins wear their list's marker shape; clustered at low zoom so
       // large lists stay responsive (spec/src/map-view.md §The grammar).
       map.addSource("saved", {
@@ -512,34 +544,34 @@ export function MapView({
         container.dataset.marks = String(markPinsRef.current.length);
         container.dataset.selection = selectionPinRef.current ? "1" : "0";
       }
-
-      map.on("click", "saved-pins", (e) => {
-        const feature = e.features?.[0];
-        const id = feature?.properties?.placeId as string | undefined;
-        if (id) callbacksRef.current.onSelectPlace?.(id);
-      });
-      map.on("click", "saved-clusters", async (e) => {
-        const feature = e.features?.[0];
-        const clusterId = feature?.properties?.cluster_id as number | undefined;
-        const source = map.getSource("saved") as maplibregl.GeoJSONSource | undefined;
-        if (clusterId === undefined || !source || feature?.geometry.type !== "Point") return;
-        const zoom = await source.getClusterExpansionZoom(clusterId);
-        map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
-      });
-      map.on("click", "mark-pins", (e) => {
-        const keyProp = e.features?.[0]?.properties?.key as string | undefined;
-        const mark = markPinsRef.current.find((m) => m.key === keyProp);
-        if (mark) callbacksRef.current.onSelectMark?.(mark);
-      });
-      for (const layer of PIN_LAYER_IDS) {
-        map.on("mouseenter", layer, () => {
-          map.getCanvas().style.cursor = "pointer";
-        });
-        map.on("mouseleave", layer, () => {
-          map.getCanvas().style.cursor = "";
-        });
-      }
     });
+
+    map.on("click", "saved-pins", (e) => {
+      const feature = e.features?.[0];
+      const id = feature?.properties?.placeId as string | undefined;
+      if (id) callbacksRef.current.onSelectPlace?.(id);
+    });
+    map.on("click", "saved-clusters", async (e) => {
+      const feature = e.features?.[0];
+      const clusterId = feature?.properties?.cluster_id as number | undefined;
+      const source = map.getSource("saved") as maplibregl.GeoJSONSource | undefined;
+      if (clusterId === undefined || !source || feature?.geometry.type !== "Point") return;
+      const zoom = await source.getClusterExpansionZoom(clusterId);
+      map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
+    });
+    map.on("click", "mark-pins", (e) => {
+      const keyProp = e.features?.[0]?.properties?.key as string | undefined;
+      const mark = markPinsRef.current.find((m) => m.key === keyProp);
+      if (mark) callbacksRef.current.onSelectMark?.(mark);
+    });
+    for (const layer of PIN_LAYER_IDS) {
+      map.on("mouseenter", layer, () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", layer, () => {
+        map.getCanvas().style.cursor = "";
+      });
+    }
 
     // A plain click that hit no pin — import review's manual placement
     // (spec/src/map-view.md §Import review). Pin layers see the click first;
@@ -586,6 +618,7 @@ export function MapView({
 
     return () => {
       if (moveTimer) clearTimeout(moveTimer);
+      window.removeEventListener("online", retryBasemap);
       map.remove();
       mapRef.current = null;
       // A new map (a remount) owes its own camera move: forget what the
@@ -635,7 +668,7 @@ export function MapView({
       map.triggerRepaint();
     };
     if (map.getLayer("saved-clusters")) apply();
-    else map.once("load", apply);
+    else map.once("style.load", apply);
   }, [scheme]);
 
   // The plate's theme variant shares every layer id and layout, so a theme
@@ -661,8 +694,8 @@ export function MapView({
         }
       }
     };
-    if (map.isStyleLoaded()) apply();
-    else map.once("load", apply);
+    if (map.getSource("saved")) apply();
+    else map.once("style.load", apply);
   }, [basemapLayers]);
 
   // A style URL change reconciles in place — the singleton never remounts.
@@ -703,7 +736,7 @@ export function MapView({
       if (containerRef.current) containerRef.current.dataset.pins = String(placePins.length);
     };
     if (map.getSource("saved")) apply();
-    else map.once("load", apply);
+    else map.once("style.load", apply);
   }, [covered, placePins, selectedPlaceId]);
 
   useEffect(() => {
@@ -717,7 +750,7 @@ export function MapView({
       if (containerRef.current) containerRef.current.dataset.marks = String(markPins.length);
     };
     if (map.getSource("marks")) apply();
-    else map.once("load", apply);
+    else map.once("style.load", apply);
   }, [covered, markPins]);
 
   useEffect(() => {
@@ -743,7 +776,7 @@ export function MapView({
       }
     };
     if (map.getSource("selection")) apply();
-    else map.once("load", apply);
+    else map.once("style.load", apply);
   }, [covered, selectionPin]);
 
   // One camera move per projection change/reveal. If a direct fly request and
@@ -850,7 +883,14 @@ export function MapView({
           happen over a map that is otherwise drawn and usable, and covering it
           hides information the user already has. Paper chrome over the plate, like every
           control floating on the map. */}
-      {unavailable ? (
+      {!online ? (
+        <div
+          role="status"
+          className="pointer-events-none absolute right-2 bottom-7 rounded-crisp bg-paper/95 px-2 py-1 text-xs text-ink"
+        >
+          Offline · Map coverage may be incomplete.
+        </div>
+      ) : unavailable ? (
         <div
           role="status"
           className="absolute inset-x-0 top-0 z-10 border-b border-hairline bg-paper/95 px-3 py-2 text-center text-xs text-ink"

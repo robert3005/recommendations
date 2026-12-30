@@ -6,6 +6,7 @@
  * canvas with peek/half/full detents. The notebook opens on the lists.
  */
 import {
+  CatchBoundary,
   createRootRoute,
   createRoute,
   createRouter,
@@ -157,9 +158,23 @@ function RootLayout() {
       >
         {/* Until the map chunk arrives the canvas is the bare plate — the
             same paper the notebook sits on — never a spinner. */}
-        <Suspense fallback={<div className="h-full w-full bg-paper" data-testid="map-loading" />}>
-          <MapCanvas />
-        </Suspense>
+        {/* A missing map chunk or a failed WebGL context must never take
+            the local notebook down with it. Retry on reconnection. */}
+        <CatchBoundary
+          getResetKey={() => Number(online)}
+          errorComponent={({ reset }) => (
+            <p role="status" className="p-4 text-center text-sm text-ink">
+              Map unavailable.{" "}
+              <button type="button" className="underline" onClick={reset}>
+                Retry map
+              </button>
+            </p>
+          )}
+        >
+          <Suspense fallback={<div className="h-full w-full bg-paper" data-testid="map-loading" />}>
+            <MapCanvas />
+          </Suspense>
+        </CatchBoundary>
         {/* Collapsed notebook: a floating reopen affordance on the canvas.
             A lifted paper pill — solid paper, hairline, soft shadow — like
             every control floating over the map plate

@@ -128,6 +128,7 @@ describe("map contract", () => {
     expect(map).toBeDefined();
 
     act(() => {
+      map?.emit("style.load");
       map?.emit("load");
       map?.emit("error", { error: new Error("Failed to load basemap tile") });
     });
@@ -178,6 +179,7 @@ describe("map contract", () => {
     const view = render(<MapView {...mapProps({ covered: false })} />);
     const map = maplibre.instances.at(-1);
     act(() => {
+      map?.emit("style.load");
       map?.emit("load");
     });
     const saved = map?.getSource("saved");

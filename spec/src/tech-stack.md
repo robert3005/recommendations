@@ -19,13 +19,12 @@ model and the publication semantics are not.
 | Export writers | Hand-written KML/GeoJSON/GPX/text writers | Small fixed templates; golden-snapshot tests pin every artefact byte for byte |
 | Styling | Tailwind v4 | Carries the [Visual Design](./design.md) `@theme` tokens; one styling system, no bespoke CSS layer |
 | Share service | Hono on Cloudflare Workers + D1 | The only backend — two tables (`documents`, `rate`); scale-to-zero suits an idle-most-of-the-time service |
-| Offline shell | Service worker, app-shell precache only | The app itself always loads; nothing more is promised |
+| Offline access | Service worker and IndexedDB | Reopen and edit the local library, reuse recent first-party map assets |
 | Testing | Vitest + Playwright + MSW | Domain invariants in node; publish loop, IndexedDB, and the canvas end to end; one shared mock layer |
 | Design QA | Storybook | The design-QA harness for the marker and token system |
 
-Two of these rows are deliberately narrow, and the narrowness is the specification. The service
-worker precaches the app shell and nothing else: the app loads offline, but there is no install
-UX and no offline tiles — geocoding, tiles, and publishing need the network and say so
+The service worker precaches the app shell and keeps a bounded cache of recently viewed
+map assets. Geocoding, uncached tiles and publishing need a connection
 ([Local Storage](./storage.md)). Storybook exists for one job: pinning the marker system — the
 eight shapes across the eight accents — and the notebook components against the design tokens,
 so the visual system is reviewed as a system rather than page by page.

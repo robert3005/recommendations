@@ -8,6 +8,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { useOnline } from "../../lib/useOnline";
 import { Markdown } from "../../markdown/Markdown";
 import { PlaceFacts } from "../place/PlaceFacts";
 import { PlaceImage } from "../place/PlaceImage";
@@ -24,10 +25,12 @@ export function PublishedPostView() {
 
 export function PublishedPostContent({ slug }: { slug: string }) {
   useNoindex();
+  const online = useOnline();
   const query = useQuery({
     queryKey: ["published", "post", slug],
     queryFn: ({ signal }) => fetchPublishedPost(slug, signal),
     ...viewerQueryOptions,
+    enabled: online,
   });
   const doc = query.isError ? undefined : query.data;
   const placeIds = useMemo(() => (doc?.places ?? []).map((place) => place.id), [doc]);
@@ -35,7 +38,13 @@ export function PublishedPostContent({ slug }: { slug: string }) {
   const docKey = `post:${slug}`;
   usePublishedDocProjection(docKey, doc?.places ?? []);
 
-  if (query.isPending) return <ViewerLoading docKey={docKey} label="Loading shared post…" />;
+  if (query.isPending)
+    return (
+      <ViewerLoading
+        docKey={docKey}
+        label={online ? "Loading shared post…" : "Reconnect to open this shared post."}
+      />
+    );
   if (query.isError) return <ViewerError docKey={docKey} error={query.error} />;
   const document = query.data;
 

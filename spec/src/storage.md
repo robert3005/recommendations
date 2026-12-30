@@ -32,8 +32,11 @@ transaction that performs the write:
 
 ## Offline behaviour
 
-The service worker precaches the app shell, so an already-installed app opens offline. All local
-reading and editing works from IndexedDB. Pasted map links are parsed on the device, so link
+After one online visit finishes caching the app, the same browser can reopen it offline,
+including a bookmark to a list or post. No installation is required. Reading, editing and
+searching use the library in IndexedDB, including records received from other devices.
+If sync is on, the app sends local changes when it reconnects. A new device still needs
+a connection for its first sync. Pasted map links are parsed on the device, so link
 paste works offline too — except the OSM element lookup, which needs the geocoder, and a short
 share link, which needs the share service to expand it: both fail politely, nothing queues, and
 the user retries online. The UI states capability per surface:
@@ -43,9 +46,15 @@ the user retries online. The UI states capability per surface:
 | Read and edit places, lists, entries, and posts | Works from IndexedDB |
 | Paste a Google Maps or Apple Maps link | Works — parsed locally |
 | Paste an OSM element link | Fails politely; retry online |
-| Search and geocoding (add-a-place, import ladder) | Needs the network and says so |
-| Map tiles | Need the network and say so |
+| Search saved places, tags and notes | Works from IndexedDB |
+| Search the wider map or geocode an import | Needs the network |
+| Map | Local pins remain available. Recently viewed areas may have cached tiles |
 | Publish, update, or unpublish | Needs the network and says so |
+
+The service worker keeps up to 256 recently requested tiles, glyph ranges and sprites from
+`tiles.psst.place` for up to a week. This cache can reveal areas viewed on the device.
+There are no bulk downloads. The worker does not cache third-party map services, geocoder
+results, sync requests or shared documents. An uncached area or zoom level needs a connection.
 
 ## Eviction honesty
 
