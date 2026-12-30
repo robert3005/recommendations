@@ -8,6 +8,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect } from "react";
 import { useDexieRepo } from "../../data/RepoContext";
+import { useOnline } from "../../lib/useOnline";
 import { runSync, storedCode } from "./controller";
 import { pendingCount } from "./engine";
 
@@ -19,7 +20,8 @@ export const SYNC_POLL_MS = 60_000;
 export function SyncRunner() {
   const { db } = useDexieRepo();
   const code = useLiveQuery(() => storedCode(db), [db]);
-  const on = code !== undefined;
+  const online = useOnline();
+  const on = code !== undefined && online;
   // Re-evaluated whenever a synced row changes: Dexie observes what the query read.
   const pending = useLiveQuery(() => (on ? pendingCount(db) : 0), [db, on]);
 
@@ -29,11 +31,9 @@ export function SyncRunner() {
     const wake = () => {
       if (document.visibilityState === "visible") void runSync(db);
     };
-    window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
     const poll = setInterval(wake, SYNC_POLL_MS);
     return () => {
-      window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
       clearInterval(poll);
     };

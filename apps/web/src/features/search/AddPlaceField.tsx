@@ -26,6 +26,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLists } from "../../data/hooks";
 import { useRepo } from "../../data/RepoContext";
 import type { NewPlaceFacts } from "../../data/repo";
+import { useOnline } from "../../lib/useOnline";
 import { geocoder, type PlaceSuggestion } from "../../providers";
 import { useLibraryStore } from "../../state/library";
 import { useSelectionStore } from "../../state/projection";
@@ -132,13 +133,15 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   const patchFilter = useLibraryStore((s) => s.patchFilter);
   const library = useLibraryFacets();
 
+  const online = useOnline();
   const searchQuery = useQuery({
     queryKey: ["geocode", debouncedQuery, bias?.lat, bias?.lng],
     queryFn: () => geocoder.suggest(debouncedQuery, bias),
-    enabled: debouncedQuery.length >= 2,
+    enabled: online && debouncedQuery.length >= 2,
     placeholderData: (prev) => prev,
   });
-  const results: PlaceSuggestion[] = debouncedQuery.length >= 2 ? (searchQuery.data ?? []) : [];
+  const results: PlaceSuggestion[] =
+    online && debouncedQuery.length >= 2 ? (searchQuery.data ?? []) : [];
 
   // The library answers instantly and comes first: what you saved outranks
   // anything the wider map knows.
@@ -509,7 +512,14 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
               className={`block px-3 py-2 text-sm ${options.length > 0 ? "border-t border-hairline" : ""}`}
               data-testid="search-status"
             >
-              {searchQuery.isPending ? (
+              {!online ? (
+                <span className="text-ink/60">
+                  {libraryMatches.length
+                    ? "Searching saved places only."
+                    : "No saved places match."}{" "}
+                  Reconnect to search the wider map.
+                </span>
+              ) : searchQuery.isPending ? (
                 <span className="text-ink/60">Searching…</span>
               ) : searchQuery.isError ? (
                 <span className="text-ink">Search is unavailable right now.</span>

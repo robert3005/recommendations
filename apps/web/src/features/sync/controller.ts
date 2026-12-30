@@ -8,14 +8,7 @@ import { create } from "zustand";
 import type { PsstDb } from "../../data/db";
 import { nowIso } from "../../lib/time";
 import { deriveKeys, newLibraryCode, parseLibraryCode } from "./crypto";
-import {
-  PairingChanged,
-  SYNC_CODE_KEY,
-  SYNC_LAST_AT_KEY,
-  type SyncSummary,
-  setPairing,
-  syncOnce,
-} from "./engine";
+import { PairingChanged, SYNC_CODE_KEY, type SyncSummary, setPairing, syncOnce } from "./engine";
 import { httpTransport, SyncError, type SyncTransport } from "./transport";
 
 export type SyncPhase = "off" | "idle" | "syncing" | "error";
@@ -26,7 +19,6 @@ interface SyncStatus {
   error?: string;
   /** Why it failed — "offline" is expected and shown quietly. */
   reason?: SyncError["reason"];
-  lastSyncedAt?: string;
   set: (patch: Partial<Omit<SyncStatus, "set">>) => void;
 }
 
@@ -73,13 +65,11 @@ export function runSync(db: PsstDb, deps: SyncDeps = {}): Promise<SyncSummary | 
       status.set({ phase: "syncing" });
       const keys = await deriveKeys(code);
       const summary = await syncOnce(db, keys, transportOf(deps, keys), deps.now ?? nowIso, code);
-      const last = (await db.settings.get(SYNC_LAST_AT_KEY))?.value;
       if (code !== (await storedCode(db))) return undefined;
       useSyncStatus.setState({
         phase: "idle",
         error: undefined,
         reason: undefined,
-        ...(typeof last === "string" ? { lastSyncedAt: last } : {}),
       });
       return summary;
     } catch (err) {
@@ -138,7 +128,6 @@ export async function leaveSync(db: PsstDb): Promise<void> {
     phase: "off",
     error: undefined,
     reason: undefined,
-    lastSyncedAt: undefined,
   });
 }
 

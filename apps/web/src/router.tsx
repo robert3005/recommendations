@@ -29,6 +29,7 @@ import {
   PanelCloseIcon,
   PanelOpenIcon,
 } from "./lib/icons";
+import { useOnline } from "./lib/useOnline";
 import { type DesktopPane, type SheetDetent, usePaneStore } from "./state/pane";
 import { useSelectionStore } from "./state/projection";
 
@@ -96,6 +97,7 @@ function Wordmark() {
 
 function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const online = useOnline();
   const readOnly = isPublicViewerPath(pathname);
   // Review is exposed only while an import needs it (2026-07-26 —
   // search-first chrome): the pill renders exactly while a batch is reviewing.
@@ -266,6 +268,14 @@ function RootLayout() {
             </button>
           ) : null}
         </header>
+        {!online && !readOnly ? (
+          <p
+            role="status"
+            className="shrink-0 border-b border-hairline bg-wash px-4 py-1.5 text-xs text-ink"
+          >
+            <strong>Offline.</strong> Changes are saved on this device.
+          </p>
+        ) : null}
         <main className="min-h-0 flex-1 overflow-y-auto pb-6" data-testid="pane-outlet">
           <Outlet />
         </main>

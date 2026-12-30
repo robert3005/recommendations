@@ -8,6 +8,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useState } from "react";
 import { useDexieRepo } from "../../data/RepoContext";
+import { useOnline } from "../../lib/useOnline";
 import {
   deleteSyncedCopy,
   joinSync,
@@ -18,7 +19,7 @@ import {
   useSyncStatus,
 } from "./controller";
 import { pairingLink, parseLibraryCode } from "./crypto";
-import { pendingCount } from "./engine";
+import { pendingCount, SYNC_LAST_AT_KEY } from "./engine";
 
 /** The pairing link as an SVG path — drawn in ink on paper so it follows the theme. */
 function QrCode({ text }: { text: string }) {
@@ -53,6 +54,11 @@ export function SyncSection() {
   const { db } = useDexieRepo();
   const code = useLiveQuery(() => storedCode(db), [db]);
   const pending = useLiveQuery(() => (code ? pendingCount(db) : 0), [db, code]);
+  const online = useOnline();
+  const lastSyncedAt = useLiveQuery(
+    async () => (await db.settings.get(SYNC_LAST_AT_KEY))?.value,
+    [db],
+  );
   const status = useSyncStatus();
   const [joinText, setJoinText] = useState("");
   const [showCode, setShowCode] = useState(false);
@@ -84,6 +90,9 @@ export function SyncSection() {
     <section className="mt-6" id="sync" data-testid="sync-settings">
       <h2 className="text-sm font-semibold text-ink/70">Sync between devices</h2>
 
+      {!online && code === undefined ? (
+        <p className="mt-1 text-xs text-ink">Reconnect to start sync or join a library.</p>
+      ) : null}
       {code === undefined ? (
         <>
           <p className="mt-1 text-xs text-ink/60">
@@ -95,7 +104,7 @@ export function SyncSection() {
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || !online}
               onClick={() =>
                 act(async () => {
                   await startSync(db);
@@ -125,7 +134,7 @@ export function SyncSection() {
                 />
                 <button
                   type="button"
-                  disabled={busy || parseLibraryCode(joinText) === undefined}
+                  disabled={busy || !online || parseLibraryCode(joinText) === undefined}
                   onClick={() => act(() => joinSync(db, joinText).then(() => setJoinText("")))}
                   className="rounded-pill border border-ink px-3 py-1.5 text-sm font-medium text-ink disabled:opacity-40"
                   data-testid="sync-join"
@@ -141,20 +150,24 @@ export function SyncSection() {
         </>
       ) : (
         <>
-          <p className="mt-1 text-xs text-ink" data-testid="sync-status" data-phase={status.phase}>
-            {status.phase === "syncing"
-              ? "Syncing…"
-              : status.phase === "error"
-                ? status.reason === "offline"
-                  ? "Offline — changes are kept here and will sync when the network is back."
-                  : (status.error ?? "Sync failed.")
-                : pending
-                  ? `${pending.toString()} ${pending === 1 ? "change" : "changes"} waiting to sync.`
-                  : "Up to date."}
-            {status.lastSyncedAt ? (
+          <p
+            className="mt-1 text-xs text-ink"
+            data-testid="sync-status"
+            data-phase={online ? status.phase : "offline"}
+          >
+            {!online || (status.phase === "error" && status.reason === "offline")
+              ? "Offline. Changes will sync when you reconnect."
+              : status.phase === "syncing"
+                ? "Syncing…"
+                : status.phase === "error"
+                  ? (status.error ?? "Sync failed.")
+                  : pending
+                    ? `${pending.toString()} ${pending === 1 ? "change" : "changes"} waiting to sync.`
+                    : "Up to date."}
+            {typeof lastSyncedAt === "string" ? (
               <span className="ml-1 text-ink/60">
                 Last synced{" "}
-                {new Date(status.lastSyncedAt).toLocaleString(undefined, {
+                {new Date(lastSyncedAt).toLocaleString(undefined, {
                   day: "numeric",
                   month: "short",
                   hour: "2-digit",
@@ -167,7 +180,7 @@ export function SyncSection() {
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={busy || status.phase === "syncing"}
+              disabled={busy || !online || status.phase === "syncing"}
               onClick={() => act(async () => void (await runSync(db)))}
               className="rounded-pill border border-hairline px-3 py-1.5 text-sm font-medium text-ink disabled:opacity-40"
               data-testid="sync-now"
@@ -249,7 +262,7 @@ export function SyncSection() {
                 Delete the synced copy for every device? Each device keeps its own library.
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !online}
                   onClick={() =>
                     act(async () => {
                       await deleteSyncedCopy(db);
@@ -272,8 +285,9 @@ export function SyncSection() {
             ) : (
               <button
                 type="button"
+                disabled={!online}
                 onClick={() => setConfirmingDelete(true)}
-                className="text-accent-vermilion-deep underline"
+                className="text-accent-vermilion-deep underline disabled:opacity-40"
                 data-testid="sync-delete"
               >
                 Delete the synced copy
