@@ -12,7 +12,7 @@
  *   engine=google_maps&type=place&data=!4m5!3m4!1s<data_id>!8m2!3d<lat>!4d<lng>
  *   engine=google_maps_reviews&data_id=…&sort_by=newestFirst&next_page_token=…
  */
-import { parsePastedLink } from "@psst/domain";
+import { parsePastedLink, wgs84ToGoogle } from "@psst/domain";
 import {
   type HarvestPhoto,
   type HarvestReview,
@@ -369,11 +369,13 @@ export function serpApiClient(config: SerpApiConfig) {
         link?.kind === "google" ? link : undefined;
       const dataId = google?.featureId?.startsWith("0x") ? google.featureId : undefined;
       if (dataId && google?.lat !== undefined && google.lng !== undefined) {
+        // Google is handed its own position back, offset included in mainland China.
+        const at = wgs84ToGoogle(google.lat, google.lng);
         const body = await call(
           {
             engine: "google_maps",
             type: "place",
-            data: `!4m5!3m4!1s${dataId}!8m2!3d${google.lat}!4d${google.lng}`,
+            data: `!4m5!3m4!1s${dataId}!8m2!3d${at.lat}!4d${at.lng}`,
             hl: options.language,
           },
           options,

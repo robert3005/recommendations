@@ -11,7 +11,7 @@
  */
 import type { OsmRef, Place } from "./entities";
 import { osmRefKey } from "./entities";
-import { gcj02ToWgs84 } from "./gcj02";
+import { gcj02ToWgs84, googleToWgs84 } from "./gcj02";
 
 export type ParsedLink =
   | { kind: "google"; lat?: number; lng?: number; name?: string; featureId?: string; url: string }
@@ -84,16 +84,19 @@ function googleUrlCoords(url: string): { lat: number; lng: number } | undefined 
 /**
  * Google place URLs carry the camera centre in `@lat,lng,zoom` and the pin's
  * own position in `!3d<lat>!4d<lng>`. The pin is the place; the camera is
- * wherever the map happened to be, so it is only the last resort.
+ * wherever the map happened to be, so it is only the last resort. Both are
+ * GCJ-02 in mainland China and are shifted back; a literal coordinate pair is
+ * the user's own and is taken as written.
  */
 function googleCoords(url: string): { lat: number; lng: number } | undefined {
   const pin = url.match(/!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
   const fromPin = coordsFrom(pin?.[1], pin?.[2]);
-  if (fromPin) return fromPin;
+  if (fromPin) return googleToWgs84(fromPin.lat, fromPin.lng);
   const literal = googleUrlCoords(url);
   if (literal) return literal;
   const camera = url.match(/@(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/);
-  return coordsFrom(camera?.[1], camera?.[2]);
+  const fromCamera = coordsFrom(camera?.[1], camera?.[2]);
+  return fromCamera && googleToWgs84(fromCamera.lat, fromCamera.lng);
 }
 
 /** `/maps/place/Cervejaria+Ramiro/@…` → "Cervejaria Ramiro". */

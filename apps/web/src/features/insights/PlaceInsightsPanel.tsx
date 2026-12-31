@@ -168,10 +168,10 @@ export function PlaceInsightsPanel({
             {profile.dishes.slice(0, 6).map((d) => (
               <li
                 key={d.name}
-                className="rounded-crisp bg-tag px-2 py-0.5 font-mono text-[11px] text-tag-text"
+                className="rounded-crisp border border-tag px-2 py-0.5 font-mono text-[11px] text-ink"
                 title={`${d.mentions} mentions, ${aspectWord(d.score).toLowerCase()}`}
               >
-                {d.name} <span className="text-tag-accent">{d.mentions}</span>
+                {d.name} <span className="text-tag">{d.mentions}</span>
               </li>
             ))}
           </ul>

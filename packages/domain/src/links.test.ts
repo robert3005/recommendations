@@ -165,6 +165,36 @@ describe("googleFeatureId", () => {
 const AMAP_SHARED =
   "https://wb.amap.com/?p=B00155IV5S%2C31.22802406659832%2C121.45703718066214%2CMeilongzhen+Restaurant+%28Nanjing+West+Road+Head+Office%29%2CNanjing+West+Road+1081+Long+No.22&commonBizInfo=%7B%22share_from%22%3A%22poi_poi%22%7D";
 
+describe("Google links in China", () => {
+  const at = (lat: number, lng: number) =>
+    parsePastedLink(
+      `https://www.google.com/maps/place/X/@${lat},${lng},17z/data=!3d${lat}!4d${lng}`,
+    );
+
+  it("shifts a mainland pin back to WGS-84", () => {
+    // Google's own position for the Four Seasons Hotel Shanghai.
+    const link = at(31.227348, 121.462199);
+    if (link?.kind !== "google") throw new Error("not read as a Google link");
+    // Where open data puts it.
+    expect(distanceMeters(link.lat ?? 0, link.lng ?? 0, 31.22897, 121.4579)).toBeLessThan(60);
+  });
+
+  it.each([
+    ["Hong Kong", 22.2819, 114.1581],
+    ["Macau", 22.1987, 113.5439],
+    ["Taipei", 25.033, 121.5654],
+  ])("leaves %s alone", (_, lat, lng) => {
+    expect(at(lat, lng)).toMatchObject({ lat, lng });
+  });
+
+  it("takes a literal coordinate pair as written", () => {
+    expect(parsePastedLink("https://www.google.com/maps/search/31.2273,121.4622")).toMatchObject({
+      lat: 31.2273,
+      lng: 121.4622,
+    });
+  });
+});
+
 describe("Amap links", () => {
   it("reads a shared listing, shifts it to WGS-84 and drops the sharing parameters", () => {
     const link = parsePastedLink(AMAP_SHARED);

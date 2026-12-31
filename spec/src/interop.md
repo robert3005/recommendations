@@ -17,6 +17,9 @@ not a name.
 
 - A **Google or Apple link** yields a place with coordinates, usually a name, and the URL
   retained as `googleUrl`/`appleUrl` — provenance, dedup key, and the deep link back.
+- **Google positions in mainland China** are offset like Amap's (below) and are shifted back the
+  same way. Hong Kong and Macau are not offset on Google. A literal coordinate pair in the URL is
+  taken as written.
 - An **Amap link** yields a name, position and address, and the URL retained as `amapUrl` with
   its sharing parameters removed. Amap gives mainland positions in GCJ-02, 300–700 m off, so the
   position is shifted back to WGS-84 before it is stored. The text Amap's share sheet copies

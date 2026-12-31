@@ -1,5 +1,5 @@
 /**
- * Mainland China's offset datum. Maps published there (Amap among them) give
+ * Mainland China's offset datum. Maps published there (Amap, and Google's mainland places) give
  * positions in GCJ-02, which sits 300–700 m from the WGS-84 every other map
  * uses, our basemap included. A position read from one is shifted back before
  * it is stored, so `lat`/`lng` always mean WGS-84 (spec/src/interop.md §One
@@ -33,6 +33,13 @@ const EXCLUDED_BOXES: readonly Box[] = [
   [44.8922, 131.2662, 42.5692, 137.0227],
 ];
 
+/** Hong Kong (its border with Shenzhen steps south in the west) and Macau. */
+const HONG_KONG_MACAU_BOXES: readonly Box[] = [
+  [22.42, 113.83, 22.13, 113.95],
+  [22.505, 113.95, 22.13, 114.45],
+  [22.217, 113.528, 22.1, 113.61],
+];
+
 const inside = (lat: number, lng: number, [north, west, south, east]: Box): boolean =>
   lat <= north && lat >= south && lng >= west && lng <= east;
 
@@ -41,6 +48,23 @@ export function usesGcj02(lat: number, lng: number): boolean {
     OFFSET_BOXES.some((box) => inside(lat, lng, box)) &&
     !EXCLUDED_BOXES.some((box) => inside(lat, lng, box))
   );
+}
+
+/**
+ * Google shifts only the mainland: Hong Kong and Macau are plain WGS-84 there,
+ * while Amap shifts them too.
+ */
+export function googleToWgs84(lat: number, lng: number): { lat: number; lng: number } {
+  return HONG_KONG_MACAU_BOXES.some((box) => inside(lat, lng, box))
+    ? { lat, lng }
+    : gcj02ToWgs84(lat, lng);
+}
+
+/** The position as Google itself writes it, for handing back to Google. */
+export function wgs84ToGoogle(lat: number, lng: number): { lat: number; lng: number } {
+  return HONG_KONG_MACAU_BOXES.some((box) => inside(lat, lng, box))
+    ? { lat, lng }
+    : wgs84ToGcj02(lat, lng);
 }
 
 function offset(lat: number, lng: number): { lat: number; lng: number } {

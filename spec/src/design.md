@@ -2,7 +2,7 @@
 
 The direction is **the quiet paper**: a warm off-white notebook beside a light map, set in clean
 modern type, with hairlines doing the structural work. On top of that calm base sits a small
-playful layer borrowed from retro desktop software — black pixel-face labels, bubblegum pink —
+playful layer borrowed from retro desktop software — outlined pink pixel-face labels, bubblegum pink —
 so the app feels friendly rather than corporate. The whole system still serves one job: the
 eight list-marker accents are the loudest, clearest thing on screen.
 
@@ -63,11 +63,10 @@ colour.
 
 A deliberately small set of ornaments, used the same way everywhere:
 
-- **Section labels** (`eyebrow`) — WHAT PEOPLE SAY, LISTS, POSTS — are black tags set in the
-  pixel face with pink lettering, like highlighted terminal text. In Night the tag inverts: a
-  pink tag with dark lettering.
-- **Data tags** — the dishes people order — are the same tag ground in the mono face, the name
-  in `--color-tag-text` and the count in `--color-tag-accent`.
+- **Section labels** (`eyebrow`) — WHAT PEOPLE SAY, LISTS, POSTS — are set in the pixel
+  face in pink (`--color-tag`) inside an outline of the same pink, with no fill.
+- **Data tags** — the dishes people order — are the same outline in the mono face, the name in
+  ink and the count in `--color-tag`.
 - **Meters** are outlined pills with a pink (`--color-blush`) fill.
 - **Hover** — the row or control under the pointer fills with `--color-hover`: pink in Paper, a
   deep magenta in Night so light text stays readable.
@@ -177,8 +176,8 @@ Values are Paper / Night where they differ.
 - **Signal** — `--color-signal` (`#2457E6` / `#7FA0F5`): focus.
 - **Accents** — `--color-accent-<name>` and `--color-accent-<name>-deep`, eight of each (table
   above).
-- **Tag** — `--color-tag` (`#171716` / `#F386A1`), `--color-tag-text` (`#FCFCF9` / `#171716`),
-  `--color-tag-accent` (`#F7A1B8` / `#171716`): section labels and data tags.
+- **Tag** — `--color-tag` (`#CF2F69` / `#F386A1`): the text and outline of section labels, the
+  outline and count of data tags. Deeper than blush in Paper so small text stays readable.
 - **Blush and hover** — `--color-blush` (`#F386A1`): meter fills; `--color-hover`
   (`#F7A8BC` / `#8F2A6B`): the fill under the pointer.
 - **Radius** — `--radius-crisp` (`2px`) for surfaces, `--radius-pill` for controls.

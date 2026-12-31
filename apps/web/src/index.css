@@ -11,7 +11,7 @@
  * pins carry the colour. Two themes: Paper here, Night below.
  *
  * These are Tailwind `@theme` tokens, so they generate real utilities:
- * `bg-paper`, `text-ink`, `border-hairline`, `bg-wash`, `bg-tag`, `bg-blush`,
+ * `bg-paper`, `text-ink`, `border-hairline`, `bg-wash`, `border-tag`, `bg-blush`,
  * `bg-hover`, `text-accent-cobalt-deep`, `rounded-crisp`, `rounded-pill`,
  * `shadow-lift`.
  * Components use those names — never a raw hex.
@@ -36,15 +36,13 @@
   --color-signal: #2457e6;
 
   /*
-   * The playful layer, borrowed from retro desktop software: black tags set
-   * in a pixel face with bubblegum-pink accents, pink meter fills, and a pink
-   * fill under whatever the pointer is on. Tag — the label/tag ground;
-   * tag-text and tag-accent — what is written on it; blush — the pink itself;
+   * The playful layer, borrowed from retro desktop software: outlined tags
+   * set in a pixel face in pink, pink meter fills, and a pink
+   * fill under whatever the pointer is on. Tag — the label's text
+   * and outline, a pink deep enough to read on paper; blush — the pink itself;
    * hover — the fill under a hovered row or control.
    */
-  --color-tag: #171716;
-  --color-tag-text: #fcfcf9;
-  --color-tag-accent: #f7a1b8;
+  --color-tag: #cf2f69;
   --color-blush: #f386a1;
   --color-hover: #f7a8bc;
 
@@ -108,8 +106,6 @@
     --color-hairline: #343431;
     --color-signal: #7fa0f5;
     --color-tag: #f386a1;
-    --color-tag-text: #171716;
-    --color-tag-accent: #171716;
     --color-hover: #8f2a6b;
     --color-accent-orange-deep: #fba45c;
     --color-accent-cobalt-deep: #7fa0f5;
@@ -159,7 +155,7 @@ body {
 
 /* Headings and anything pressed speak in the display face. */
 h1,
-h2,
+h2:not(.eyebrow),
 button,
 .font-display {
   font-family: var(--font-display);
@@ -180,14 +176,13 @@ button,
 }
 
 /*
- * The section label: a black tag in the pixel face with pink lettering, like
- * highlighted terminal text. It names a block of content (WHAT PEOPLE SAY,
+ * The section label: pink lettering in the pixel face inside a pink outline. It names a block of content (WHAT PEOPLE SAY,
  * LISTS, POSTS) and is the one recurring ornament in the notebook.
  */
 @utility eyebrow {
   display: inline-block;
   border-radius: var(--radius-crisp);
-  background: var(--color-tag);
+  border: 1px solid var(--color-tag);
   padding: 0 0.375rem;
   font-family: var(--font-pixel);
   font-size: 0.9375rem;
@@ -195,7 +190,7 @@ button,
   line-height: 1.125rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-tag-accent);
+  color: var(--color-tag);
 }
 
 /* The same voice without the chip — for labels inside menus. */
