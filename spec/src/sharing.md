@@ -186,9 +186,9 @@ tables (`documents` and `rate`); the same Worker also carries sync, with two mor
 - `DELETE …/:slug` — Bearer; tombstones the slug. Repeating a DELETE is 204 — idempotent by
   nature.
 - `GET /s/resolve-link?url=…` — public, never cached, rate-limited per source. Expands a pasted
-  Google Maps short link ([Import & Export](./interop.md)): it requests only
-  `maps.app.goo.gl` and `goo.gl/maps/…`, follows redirects by hand, reads no response body, and
-  answers `{ "url": … }` only when the link lands on a Google Maps URL. Anything else is 400
+  Google Maps or Amap short link ([Import & Export](./interop.md)): it requests only
+  `maps.app.goo.gl`, `goo.gl/maps/…` and `surl.amap.com`, follows redirects by hand, reads no response body, and
+  answers `{ "url": … }` only when the link lands on a Google Maps or Amap URL. Anything else is 400
   (not a short link), 422 (did not resolve) or 502 (upstream unreachable) — never an open proxy.
 
 Documents are schema-validated; requests are subject to size and rate limits; slugs are

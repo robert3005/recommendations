@@ -10,20 +10,25 @@ custom POI maps and as deep links. Both directions are explicit, file-shaped, re
 ### One place via a link
 
 The search field ([the notebook & the map](./map-view.md)) accepts a pasted Google Maps,
-Apple Maps, or OpenStreetMap URL. Parsing is pure string work on the device; no map page is ever
+Apple Maps, Amap, or OpenStreetMap URL. Parsing is pure string work on the device; no map page is ever
 fetched. Two parsing judgements worth recording: Google's `!3d`/`!4d` pair (the pin) is preferred over
 `@lat,lng` (the camera) because they differ, and a coordinate pair sitting in the name slot is
 not a name.
 
 - A **Google or Apple link** yields a place with coordinates, usually a name, and the URL
   retained as `googleUrl`/`appleUrl` — provenance, dedup key, and the deep link back.
+- An **Amap link** yields a name, position and address, and the URL retained as `amapUrl` with
+  its sharing parameters removed. Amap gives mainland positions in GCJ-02, 300–700 m off, so the
+  position is shifted back to WGS-84 before it is stored. The text Amap's share sheet copies
+  around the link can be pasted whole. This covers one place the user picked and pasted; Amap's
+  search API is not used, because its terms forbid storing results or showing them elsewhere.
 - An **OSM element URL** yields an `osmRef` and fetches that element's facts through the
   geocoder's exact `lookup` — the one network call at paste time. Offline it fails politely:
   nothing queues, and the user retries online.
-- A **`maps.app.goo.gl` short link** (or a legacy `goo.gl/maps/…` one) reveals nothing until its
+- A **`maps.app.goo.gl` or `surl.amap.com` short link** (or a legacy `goo.gl/maps/…` one) reveals nothing until its
   redirect is followed, and a browser cannot read a cross-origin redirect. The share service
   follows it (`GET /s/resolve-link`, [Sharing & Publishing](./sharing.md)) and returns only the
-  full URL the link points at, which is then parsed like any pasted Google link. Offline or
+  full URL the link points at, which is then parsed like any pasted link. Offline or
   failing, the field offers Retry and falls back to asking for the full address-bar URL.
 
 Every variant ends in one press of **Save place**, with a list picker offered beside it — a

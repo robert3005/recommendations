@@ -3,8 +3,8 @@
  * finding a place you saved and for adding a new one. Typing searches the
  * library first — name, your tags and notes, facts, and review text — and
  * the wider map second, biased toward what the canvas is showing. Paste a
- * Google Maps / Apple Maps / OSM URL instead and it is parsed locally; a
- * `maps.app.goo.gl` short link is first expanded by the share service, which
+ * Google Maps / Apple Maps / Amap / OSM URL instead and it is parsed locally; a
+ * `maps.app.goo.gl` or `surl.amap.com` short link is first expanded by the share service, which
  * follows its redirect and returns only the full URL. A new place is
  * saved to the library with one press; putting it on a list is optional
  * (spec/src/data-model.md §The library).
@@ -241,7 +241,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     }
     if (run !== asyncRun.current) return;
     const parsed = expanded ? parsePastedLink(expanded) : undefined;
-    if (parsed?.kind !== "google") {
+    if (parsed?.kind !== "google" && parsed?.kind !== "amap") {
       setPending({ mode: "expand-error", url });
       return;
     }
@@ -272,7 +272,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       );
       return true;
     }
-    // Google: the URL string itself must carry the coordinates.
+    // Google and Amap: the URL string itself must carry the coordinates.
     if (parsed.lat === undefined || parsed.lng === undefined) {
       setPending({
         mode: "notice",
@@ -280,6 +280,19 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
           "This link does not carry a location. Open it in the map app, make sure a specific " +
           "place is selected, then copy the URL again.",
       });
+      return true;
+    }
+    if (parsed.kind === "amap") {
+      confirmFacts(
+        {
+          lat: parsed.lat,
+          lng: parsed.lng,
+          ...(parsed.address ? { address: parsed.address } : {}),
+          origin: "amap-link",
+          amapUrl: parsed.url,
+        },
+        parsed.name,
+      );
       return true;
     }
     confirmFacts(
@@ -589,7 +602,8 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
 
       {pending?.mode === "expand-error" ? (
         <output className={`${PANEL} block p-2 text-xs text-ink`} data-testid="link-expand-error">
-          Could not open this share link. Try again when you are online, or open it in Google Maps
+          Could not open this share link. Try again when you are online, or open it in
+          {pending.url.includes("amap.com") ? " Amap " : " Google Maps "}
           and paste the full address-bar URL instead.
           <span className="ml-2 inline-flex gap-2">
             <button

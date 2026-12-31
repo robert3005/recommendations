@@ -42,8 +42,17 @@ describe("resolveShortLink", () => {
     expect(up.calls).toEqual([legacy, SHORT]);
   });
 
+  it("follows an Amap share link to its map page, over https", async () => {
+    const amap = "https://surl.amap.com/1wtW4BNA13c9C";
+    const page = "wb.amap.com/?p=B00155IV5S%2C31.228%2C121.457%2CMeilongzhen";
+    const up = redirects({ [amap]: `http://${page}` });
+    expect(await resolveShortLink(amap, up.fetch)).toEqual({ ok: true, url: `https://${page}` });
+    expect(up.calls).toEqual([amap]);
+  });
+
   it.each([
     "https://example.com/x",
+    "https://surl.amap.com.evil.example/abc",
     "http://maps.app.goo.gl/abc",
     "https://goo.gl/abc",
     "https://maps.app.goo.gl.evil.example/abc",

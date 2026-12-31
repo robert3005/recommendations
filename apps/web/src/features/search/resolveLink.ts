@@ -1,6 +1,6 @@
 /**
  * Short-link expansion (spec/src/interop.md §One place via a link): the share
- * service follows a `maps.app.goo.gl` redirect and returns only the URL it
+ * service follows a `maps.app.goo.gl` or `surl.amap.com` redirect and returns only the URL it
  * points at, which the caller parses locally like any pasted link. Nothing
  * queues — offline or failing, the caller falls back to asking for the full
  * URL.

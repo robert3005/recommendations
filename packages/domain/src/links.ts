@@ -11,16 +11,38 @@
  */
 import type { OsmRef, Place } from "./entities";
 import { osmRefKey } from "./entities";
+import { gcj02ToWgs84 } from "./gcj02";
 
 export type ParsedLink =
   | { kind: "google"; lat?: number; lng?: number; name?: string; featureId?: string; url: string }
   | { kind: "apple"; lat: number; lng: number; name?: string; url: string }
+  | {
+      kind: "amap";
+      lat?: number; // WGS-84, already shifted back from Amap's own datum
+      lng?: number;
+      name?: string;
+      address?: string;
+      url: string;
+    }
   | { kind: "osm"; ref: OsmRef }
-  | { kind: "short-link"; url: string } // maps.app.goo.gl — expanded by the share service
+  | { kind: "short-link"; url: string } // maps.app.goo.gl, surl.amap.com — expanded by the share service
   | undefined;
 
 const GOOGLE_HOSTS = /^((www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?|maps\.app\.goo\.gl)$/;
-const SHORT_LINK_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl)$/;
+const SHORT_LINK_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl|surl\.amap\.com)$/;
+const AMAP_HOSTS = /^((www|wb|m|ditu|uri)\.)?amap\.com$/;
+const AMAP_PLACE_PARAMS = new Set([
+  "p",
+  "q",
+  "position",
+  "coordinate",
+  "lat",
+  "lng",
+  "name",
+  "poiid",
+]);
+/** Amap's share sheet copies a sentence around the link; the link is found inside it. */
+const AMAP_URL_IN_TEXT = /https?:\/\/(?:[a-z]+\.)?amap\.com\/[^\s\u3000-\u303f\uff00-\uffef]*/i;
 const APPLE_HOSTS = /^(maps\.apple\.com|beta\.maps\.apple\.com)$/;
 const OSM_HOSTS = /(^|\.)openstreetmap\.org$/;
 const COORD_PAIR = /^-?\d{1,3}(\.\d+)?,\s*-?\d{1,3}(\.\d+)?$/;
@@ -106,13 +128,85 @@ function parseApple(parsed: URL, url: string): ParsedLink {
   return { kind: "apple", lat: coords.lat, lng: coords.lng, ...(name ? { name } : {}), url };
 }
 
+/** Split Amap's comma-packed parameter; the last field keeps any commas of its own. */
+function amapFields(value: string, count: number): string[] {
+  const parts = value.split(",").map((part) => part.trim());
+  return parts.length <= count
+    ? parts
+    : [...parts.slice(0, count - 1), parts.slice(count - 1).join(",")];
+}
+
+/** The Amap listing id a link names (`?p=<id>,…` or `/place/<id>`) — the dedup key. */
+export function amapPoiId(url: string): string | undefined {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return undefined;
+  }
+  if (!AMAP_HOSTS.test(parsed.hostname)) return undefined;
+  const id =
+    parsed.searchParams.get("p")?.split(",")[0]?.trim() ??
+    parsed.searchParams.get("poiid")?.trim() ??
+    parsed.pathname.match(/^\/(?:place|detail)\/([^/]+)/)?.[1];
+  return id && /^[A-Z0-9]{8,}$/i.test(id) ? id.toUpperCase() : undefined;
+}
+
+/**
+ * Amap writes a place four ways: `?p=<id>,<lat>,<lng>,<name>,<address>` for a
+ * listing and `?q=<lat>,<lng>,<name>` for a bare point (what share links open),
+ * `/marker?position=<lng>,<lat>&name=` (its documented URI scheme, longitude
+ * first), and `/regeo?lng=&lat=&name=`. All are in GCJ-02 unless the URI scheme
+ * says `coordinate=wgs84`.
+ */
+function parseAmap(parsed: URL): ParsedLink {
+  const params = parsed.searchParams;
+  const p = params.get("p");
+  const q = params.get("q");
+  const position = params.get("position");
+  let lat: string | undefined;
+  let lng: string | undefined;
+  let name: string | undefined;
+  let address: string | undefined;
+  if (p) [, lat, lng, name, address] = amapFields(p, 5);
+  else if (q) [lat, lng, name] = amapFields(q, 3);
+  else if (position) {
+    [lng, lat] = amapFields(position, 2);
+    name = params.get("name") ?? undefined;
+  } else {
+    lat = params.get("lat") ?? undefined;
+    lng = params.get("lng") ?? undefined;
+    name = params.get("name") ?? undefined;
+  }
+  const read = coordsFrom(lat, lng);
+  const coords =
+    read && params.get("coordinate") !== "wgs84" ? gcj02ToWgs84(read.lat, read.lng) : read;
+  const cleanName = name?.trim();
+  const cleanAddress = address?.trim();
+  // Stored links reopen over https whatever scheme they were pasted with.
+  const url = new URL(parsed);
+  url.protocol = "https:";
+  // Share links carry who shared and what they tapped; the place needs none of it.
+  for (const key of [...url.searchParams.keys()]) {
+    if (!AMAP_PLACE_PARAMS.has(key)) url.searchParams.delete(key);
+  }
+  return {
+    kind: "amap",
+    ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+    ...(cleanName ? { name: cleanName } : {}),
+    ...(cleanAddress ? { address: cleanAddress } : {}),
+    url: url.toString(),
+  };
+}
+
 /**
  * Parse a pasted map URL. Returns undefined for anything that is not a Google,
- * Apple, or OSM-element link, so the caller treats the input as a search query.
+ * Apple, Amap, or OSM-element link, so the caller treats the input as a search query.
  */
 export function parsePastedLink(input: string): ParsedLink {
-  const trimmed = input.trim();
-  if (!trimmed) return undefined;
+  const pasted = input.trim();
+  if (!pasted) return undefined;
+  const trimmed = pasted.match(AMAP_URL_IN_TEXT)?.[0] ?? pasted;
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
@@ -123,6 +217,8 @@ export function parsePastedLink(input: string): ParsedLink {
 
   if (OSM_HOSTS.test(parsed.hostname)) return parseOsm(parsed);
   if (APPLE_HOSTS.test(parsed.hostname)) return parseApple(parsed, trimmed);
+
+  if (AMAP_HOSTS.test(parsed.hostname)) return parseAmap(parsed);
 
   // Only https Google hosts count as Google links.
   if (parsed.protocol !== "https:") return undefined;
@@ -180,6 +276,11 @@ export function appleLink(p: Pick<Place, "name" | "lat" | "lng" | "appleUrl">): 
   const stored = safeStoredUrl(p.appleUrl, APPLE_HOSTS);
   if (stored) return stored;
   return `https://maps.apple.com/?ll=${p.lat},${p.lng}${p.name ? `&q=${encodeURIComponent(p.name)}` : ""}`;
+}
+
+/** The retained Amap page. There is no fallback: only a place that arrived from Amap links back. */
+export function amapLink(p: Pick<Place, "amapUrl">): string | undefined {
+  return safeStoredUrl(p.amapUrl, AMAP_HOSTS);
 }
 
 /** The OSM element page when `osmRef`, else an osm.org `?mlat&mlon` map link. */

@@ -89,7 +89,7 @@ export function createShareApp({
   );
 
   // Short-link expansion (spec/src/interop.md §One place via a link): follows
-  // a Google Maps share link's redirect and returns only the URL it points
+  // a Google Maps or Amap share link's redirect and returns only the URL it points
   // at. Never cached — the answer is one person's paste.
   app.get("/s/resolve-link", async (c) => {
     if (!fetchUpstream) return c.text("not available", 501, MUTATION_HEADERS);

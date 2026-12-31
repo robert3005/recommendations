@@ -67,6 +67,19 @@ describe("pasting map links", () => {
     expect(geocoder.lookup).not.toHaveBeenCalled();
   });
 
+  it("takes the whole text Amap's share sheet copies and opens the confirm card", async () => {
+    expandShortLink.mockResolvedValue(
+      "https://wb.amap.com/?p=B00155IV5S%2C31.22802406659832%2C121.45703718066214%2CMeilongzhen+Restaurant%2CNanjing+West+Road+1081",
+    );
+    renderField();
+    await userEvent.click(screen.getByRole("combobox", { name: "Add a place" }));
+    await userEvent.paste("Meilongzhen Restaurant\nhttps://surl.amap.com/1wtW4BNA13c9C");
+    expect(await screen.findByTestId("confirm-name")).toHaveValue("Meilongzhen Restaurant");
+    expect(expandShortLink).toHaveBeenCalledWith("https://surl.amap.com/1wtW4BNA13c9C");
+    expect(screen.getByTestId("confirm-where").textContent).toBe("Nanjing West Road 1081");
+    expect(screen.getByTestId("add-place-confirm").textContent).toContain("at 31.22991, 121.45245");
+  });
+
   it("offers retry and the full-URL fallback when a short link cannot be expanded", async () => {
     expandShortLink.mockRejectedValueOnce(new Error("offline"));
     expandShortLink.mockResolvedValueOnce(

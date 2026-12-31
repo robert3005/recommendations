@@ -15,7 +15,7 @@
  *    transaction, so another device can be told (spec/src/sync.md §Deletions).
  *
  * Dedup precedence everywhere (add, import, re-import): Google feature id →
- * osmRef → name + proximity, which prompts the user rather than merging
+ * Amap id → osmRef → name + proximity, which prompts the user rather than merging
  * silently — surfaced as the name-proximity-conflict AddResult.
  */
 import type {
@@ -37,6 +37,7 @@ import type {
   SyncTable,
 } from "@psst/domain";
 import {
+  amapPoiId,
   assignMarker,
   compactFilter,
   compareByRank,
@@ -102,6 +103,7 @@ export type NewPlaceFacts = {
   origin: Place["origin"];
   googleUrl?: string;
   appleUrl?: string;
+  amapUrl?: string;
   osmRef?: OsmRef;
   imageUrl?: string; // Wikimedia-hosted only, derived at OSM lookup time
 };
@@ -409,7 +411,7 @@ export class DexieRepository implements LocalRepository {
 
   /**
    * Find the library place these facts describe, or create it. Dedup
-   * precedence: Google feature id → osmRef → name + proximity, which never
+   * precedence: Google feature id → Amap id → osmRef → name + proximity, which never
    * merges silently. Must run inside a transaction over `places`.
    */
   private async resolvePlace(
@@ -422,6 +424,14 @@ export class DexieRepository implements LocalRepository {
     assertValidCoords(facts.lat, facts.lng);
     const featureId = facts.googleUrl ? googleFeatureId(facts.googleUrl) : undefined;
     let found = featureId ? await this.findByGoogleFeatureId(featureId) : undefined;
+    // Few places come from Amap, so its id has no index of its own.
+    const amapId = facts.amapUrl ? amapPoiId(facts.amapUrl) : undefined;
+    if (!found && amapId) {
+      const row = (await this.db.places.toArray()).find(
+        (p) => p.amapUrl !== undefined && amapPoiId(p.amapUrl) === amapId,
+      );
+      found = row ? stripPlaceRow(row) : undefined;
+    }
     found ??= facts.osmRef ? await this.findByOsmRef(facts.osmRef) : undefined;
     if (!found && !forceNew) {
       const nearby = nameProximityCandidate(
@@ -444,6 +454,9 @@ export class DexieRepository implements LocalRepository {
         ...(facts.appleUrl !== undefined && found.appleUrl === undefined
           ? { appleUrl: facts.appleUrl }
           : {}),
+        ...(facts.amapUrl !== undefined && found.amapUrl === undefined
+          ? { amapUrl: facts.amapUrl }
+          : {}),
         ...(facts.osmRef !== undefined && found.osmRef === undefined
           ? { osmRef: facts.osmRef }
           : {}),
@@ -454,6 +467,7 @@ export class DexieRepository implements LocalRepository {
       if (
         filled.googleUrl !== found.googleUrl ||
         filled.appleUrl !== found.appleUrl ||
+        filled.amapUrl !== found.amapUrl ||
         filled.osmRef !== found.osmRef ||
         filled.imageUrl !== found.imageUrl
       ) {
@@ -474,6 +488,7 @@ export class DexieRepository implements LocalRepository {
       origin: facts.origin,
       ...(facts.googleUrl !== undefined ? { googleUrl: facts.googleUrl } : {}),
       ...(facts.appleUrl !== undefined ? { appleUrl: facts.appleUrl } : {}),
+      ...(facts.amapUrl !== undefined ? { amapUrl: facts.amapUrl } : {}),
       ...(facts.osmRef !== undefined ? { osmRef: facts.osmRef } : {}),
       ...(facts.imageUrl !== undefined ? { imageUrl: facts.imageUrl } : {}),
       createdAt: now,

@@ -55,9 +55,10 @@ interface Place {
   lng: number;
   address?: string;
   category?: string;
-  origin: "google-link" | "apple-link" | "osm" | "takeout" | "mymaps-kml" | "search";
+  origin: "google-link" | "apple-link" | "amap-link" | "osm" | "takeout" | "mymaps-kml" | "search";
   googleUrl?: string;   // retained exactly as imported: deep link to the listing + dedup key
   appleUrl?: string;    // retained Apple Maps link when the place arrived by one
+  amapUrl?: string;    // retained Amap link when the place arrived by one: deep link + dedup key
   osmRef?: OsmRef;      // set whenever facts came from OSM (link paste, search pick, geocoder
                         // placement): deep link, export identity, dedup key, attribution trigger
   imageUrl?: string;    // Wikimedia-hosted photo from the OSM element's tags, set at lookup time
@@ -191,7 +192,8 @@ report in [Import & Export](./interop.md).
 ## Normative rules
 
 - A place appears at most once per list. **Dedup precedence everywhere** (add, import,
-  re-import): Google feature id (parsed from `googleUrl`) → `osmRef` → name + coordinate
+  re-import): Google feature id (parsed from `googleUrl`) → Amap id (parsed
+  from `amapUrl`) → `osmRef` → name + coordinate
   proximity, which prompts the user rather than merging silently.
 - Facts on `Place` are the user's copy. **Geocoder results are OSM data**: any place created or
   placed from one (a search pick, ladder auto-placement, a review-queue candidate pick) records

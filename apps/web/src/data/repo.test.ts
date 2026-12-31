@@ -118,6 +118,22 @@ describe("the library owns places", () => {
     expect(await repo.listPlaceViews()).toHaveLength(1);
   });
 
+  it("recognises an Amap place shared twice, and fills the link on one already saved", async () => {
+    const amap = (sharer: string) =>
+      `https://wb.amap.com/?p=B00155IV5S,31.228,121.457,Meilongzhen&from=${sharer}`;
+    const first = await repo.savePlace(facts({ origin: "amap-link", amapUrl: amap("a") }));
+    if (first.status !== "saved") throw new Error("unreachable");
+    expect(first.place.amapUrl).toBe(amap("a"));
+    const again = await repo.savePlace(facts({ name: "梅龙镇酒家", amapUrl: amap("b") }));
+    expect(again).toMatchObject({ status: "already-saved", place: { id: first.place.id } });
+
+    const google = await repo.savePlace(facts({ name: "Elsewhere", googleUrl: GOOGLE_URL }));
+    if (google.status !== "saved") throw new Error("unreachable");
+    const other = "https://wb.amap.com/?p=B0FFFFFFFF,31.2,121.4,Elsewhere";
+    await repo.savePlace(facts({ googleUrl: GOOGLE_URL, amapUrl: other }));
+    expect((await repo.getPlace(google.place.id))?.amapUrl).toBe(other);
+  });
+
   it("deletePlace removes the place and all its entries", async () => {
     const l1 = await repo.createList("Lisbon");
     const l2 = await repo.createList("Coffee");

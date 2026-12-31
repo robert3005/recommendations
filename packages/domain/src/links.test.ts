@@ -1,8 +1,18 @@
 /**
  * URL shapes taken from what the three map apps actually put on the clipboard.
  */
+
 import { describe, expect, it } from "vitest";
-import { appleLink, googleFeatureId, googleLink, osmLink, parsePastedLink } from "./links";
+import { distanceMeters } from "./geo";
+import {
+  amapLink,
+  amapPoiId,
+  appleLink,
+  googleFeatureId,
+  googleLink,
+  osmLink,
+  parsePastedLink,
+} from "./links";
 
 describe("parsePastedLink — Google Maps", () => {
   it("prefers the pin's own coordinates (!3d/!4d) over the camera centre (@)", () => {
@@ -149,6 +159,56 @@ describe("googleFeatureId", () => {
 
   it("yields nothing for a plain search URL", () => {
     expect(googleFeatureId("https://www.google.com/maps/search/lisbon")).toBeUndefined();
+  });
+});
+
+const AMAP_SHARED =
+  "https://wb.amap.com/?p=B00155IV5S%2C31.22802406659832%2C121.45703718066214%2CMeilongzhen+Restaurant+%28Nanjing+West+Road+Head+Office%29%2CNanjing+West+Road+1081+Long+No.22&commonBizInfo=%7B%22share_from%22%3A%22poi_poi%22%7D";
+
+describe("Amap links", () => {
+  it("reads a shared listing, shifts it to WGS-84 and drops the sharing parameters", () => {
+    const link = parsePastedLink(AMAP_SHARED);
+    if (link?.kind !== "amap") throw new Error("not read as an Amap link");
+    expect(link.name).toBe("Meilongzhen Restaurant (Nanjing West Road Head Office)");
+    expect(link.address).toBe("Nanjing West Road 1081 Long No.22");
+    // Where Foursquare's open data puts the same restaurant, to within a block.
+    expect(distanceMeters(link.lat ?? 0, link.lng ?? 0, 31.22994, 121.45225)).toBeLessThan(60);
+    expect(link.url).toContain("B00155IV5S");
+    expect(link.url).not.toContain("commonBizInfo");
+    expect(parsePastedLink(link.url)).toEqual(link);
+  });
+
+  it("finds the short link inside the text the share sheet copies", () => {
+    for (const gap of ["\n", "", " "]) {
+      expect(
+        parsePastedLink(`梅龙镇酒家\n南京西路1081弄22号${gap}https://surl.amap.com/1wtW4BNA13c9C`),
+      ).toEqual({ kind: "short-link", url: "https://surl.amap.com/1wtW4BNA13c9C" });
+    }
+  });
+
+  it("reads the other shapes, longitude first where Amap writes it so", () => {
+    const uri = "https://uri.amap.com/marker?position=121.4522,31.2299&name=A&coordinate=wgs84";
+    expect(parsePastedLink(uri)).toMatchObject({ name: "A", lat: 31.2299, lng: 121.4522 });
+    expect(parsePastedLink("http://wb.amap.com/?q=38.7139,-9.1394,Tasca")).toMatchObject({
+      kind: "amap",
+      name: "Tasca",
+      lat: 38.7139,
+      lng: -9.1394,
+      url: expect.stringMatching(/^https:/),
+    });
+    const listing = parsePastedLink("https://www.amap.com/place/B00155IV5S");
+    expect(listing).toEqual({ kind: "amap", url: "https://www.amap.com/place/B00155IV5S" });
+  });
+
+  it("ignores look-alike hosts", () => {
+    expect(parsePastedLink("https://wb.amap.com.evil.example/?q=1,2,x")).toBeUndefined();
+    expect(amapLink({ amapUrl: "https://evil.example/?p=B00155IV5S" })).toBeUndefined();
+  });
+
+  it("names the listing for dedup", () => {
+    expect(amapPoiId(AMAP_SHARED)).toBe("B00155IV5S");
+    expect(amapPoiId("https://www.amap.com/place/B00155IV5S")).toBe("B00155IV5S");
+    expect(amapPoiId("https://wb.amap.com/?q=31.2,121.4,x")).toBeUndefined();
   });
 });
 

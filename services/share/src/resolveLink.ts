@@ -1,20 +1,22 @@
 /**
  * Short-link expansion (spec/src/interop.md §Paste a link): a
- * `maps.app.goo.gl` share link reveals nothing until its redirect is
+ * `maps.app.goo.gl` or `surl.amap.com` share link reveals nothing until its redirect is
  * followed, and a browser cannot read a cross-origin redirect. The service
  * follows it and hands back only the URL it points at — never a page body —
- * which the client then parses locally like any pasted Google Maps URL.
+ * which the client then parses locally like any pasted map URL.
  *
  * The guard is strict in both directions so this is never an open proxy: only
- * Google's own share-link hosts are requested, redirects are followed by hand
- * (a hop to any other host ends the walk), and only a Google Maps URL is ever
+ * Google's and Amap's own share-link hosts are requested, redirects are followed by hand
+ * (a hop to any other host ends the walk), and only a Google Maps or Amap URL is ever
  * returned.
  */
 
 /** The share-sheet short hosts; `goo.gl` only under its legacy `/maps/` path. */
-const SHORT_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl)$/;
+const SHORT_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl|surl\.amap\.com)$/;
 /** Google Maps hosts a short link may land on (mirrors the domain link parser). */
 const GOOGLE_MAPS_HOSTS = /^(www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/;
+/** Amap's own map pages, where its short links land. */
+const AMAP_HOSTS = /^((www|wb|m|ditu|uri)\.)?amap\.com$/;
 /** Google's cookie-consent interstitial carries the real target in `continue`. */
 const CONSENT_HOST = "consent.google.com";
 
@@ -38,6 +40,12 @@ function parseHttps(raw: string): URL | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Amap redirects to plain http; the same page is asked for over https. */
+function secureAmap(url: URL): URL {
+  if (url.protocol === "http:" && /(^|\.)amap\.com$/.test(url.hostname)) url.protocol = "https:";
+  return url;
 }
 
 function isShortLink(url: URL): boolean {
@@ -72,7 +80,7 @@ export async function resolveShortLink(
     }
     let next: URL | undefined;
     try {
-      next = parseHttps(new URL(location, current).toString());
+      next = parseHttps(secureAmap(new URL(location, current)).toString());
     } catch {
       next = undefined;
     }
@@ -81,7 +89,7 @@ export async function resolveShortLink(
       next = parseHttps(next.searchParams.get("continue") ?? "");
       if (!next) return { ok: false, reason: "unresolved" };
     }
-    if (GOOGLE_MAPS_HOSTS.test(next.hostname)) {
+    if (GOOGLE_MAPS_HOSTS.test(next.hostname) || AMAP_HOSTS.test(next.hostname)) {
       const url = next.toString();
       return url.length <= MAX_OUTPUT_LENGTH
         ? { ok: true, url }
