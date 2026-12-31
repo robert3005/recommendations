@@ -27,7 +27,7 @@ import { useLists } from "../../data/hooks";
 import { useRepo } from "../../data/RepoContext";
 import type { NewPlaceFacts } from "../../data/repo";
 import { useOnline } from "../../lib/useOnline";
-import { geocoder, type PlaceDetails, type PlaceSuggestion } from "../../providers";
+import { geocoder, type PlaceSuggestion } from "../../providers";
 import { useLibraryStore } from "../../state/library";
 import { paneCovered, usePaneStore } from "../../state/pane";
 import { useSelectionStore } from "../../state/projection";
@@ -37,7 +37,7 @@ import { RatingStars } from "../library/Stars";
 import { OwnTag } from "../library/TagChip";
 import { AddToList } from "../place/AddToList";
 import { enrichPlace } from "../place/enrichment";
-import { PlaceFacts, websiteLink } from "../place/PlaceFacts";
+import { PlaceFacts } from "../place/PlaceFacts";
 import { expandShortLink } from "./resolveLink";
 
 type Pending =
@@ -90,12 +90,6 @@ export interface AddPlaceFieldProps {
   onShowAll?: () => void;
 }
 
-/**
- * How long typing must rest before the rows' details are fetched: they cost
- * twenty times a suggestion call (spec/src/data-sources.md §Geocoder).
- */
-const DETAILS_PAUSE_MS = 500;
-
 /** Library matches offered in the dropdown before "show all". */
 const LIBRARY_LIMIT = 5;
 
@@ -126,9 +120,15 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const debouncedQuery = useDebounced(query.trim(), 250);
-  const settledQuery = useDebounced(query.trim(), DETAILS_PAUSE_MS);
   const listboxId = useId();
   const fieldRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  /** The list choices open at the card's end: scroll them into a phone's short card. */
+  const revealListChoices = () => {
+    requestAnimationFrame(() => {
+      if (cardRef.current) cardRef.current.scrollTop = cardRef.current.scrollHeight;
+    });
+  };
   /** Counts paste/pick fetches so a late answer never lands on a newer state. */
   const asyncRun = useRef(0);
 
@@ -191,28 +191,12 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       f.place.osmRef ? [`${f.place.osmRef.type}/${f.place.osmRef.id}`] : [],
     ),
   );
-  // A geocoder hit that is already saved is not offered as "new".
-  const unsaved = results.filter(
-    (c) => !(c.osmRef && savedOsm.has(`${c.osmRef.type}/${c.osmRef.id}`)),
-  );
-  // Once typing rests, one call fetches what the rows say beyond a name.
-  const detailIds = unsaved.map((c) => c.id);
-  const detailsQuery = useQuery({
-    queryKey: ["geocode-details", ...detailIds],
-    queryFn: () => geocoder.details(detailIds),
-    enabled:
-      online && open && detailIds.length > 0 && settledQuery === typed && !searchQuery.isFetching,
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-  });
-  const detailsOf = (c: PlaceSuggestion): PlaceDetails | undefined => detailsQuery.data?.get(c.id);
-  // Repeats collapse to one row only when their full location matches too:
-  // branches of one restaurant share a name and a city. Until the details are
-  // in, every row stays, so none jumps in later.
+  // A geocoder hit that is already saved is not offered as "new"; identical
+  // name + location repeats collapse to one row.
   const seenGeo = new Set<string>();
-  const freshResults = unsaved.filter((c) => {
-    if (detailsQuery.isPending) return true;
-    const key = `${c.name}|${detailsOf(c)?.where ?? c.where ?? ""}`;
+  const freshResults = results.filter((c) => {
+    if (c.osmRef && savedOsm.has(`${c.osmRef.type}/${c.osmRef.id}`)) return false;
+    const key = `${c.name}|${c.where ?? ""}`;
     if (seenGeo.has(key)) return false;
     seenGeo.add(key);
     return true;
@@ -369,25 +353,22 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   };
 
   /**
-   * A suggestion is only a name and a rough "where": the confirm card needs
-   * the full record. Usually the row's details already hold it; a pick made
-   * before they arrived fetches it. A stale answer (the user moved on) is
-   * dropped.
+   * A suggestion is only a name and a rough "where": the pick fetches the full
+   * record — its position and address — before the confirm card can open. A
+   * stale answer (the user moved on) is dropped.
    */
   const pickSuggestion = async (suggestion: PlaceSuggestion) => {
     const run = ++asyncRun.current;
     setOpen(false);
     setActiveIndex(-1);
-    let candidate: GeocoderCandidate | undefined = detailsOf(suggestion)?.candidate;
-    if (!candidate) {
-      setPending({ mode: "resolve", suggestion });
-      try {
-        candidate = await geocoder.resolve(suggestion.id);
-      } catch {
-        candidate = undefined;
-      }
-      if (run !== asyncRun.current) return;
+    setPending({ mode: "resolve", suggestion });
+    let candidate: GeocoderCandidate | undefined;
+    try {
+      candidate = await geocoder.resolve(suggestion.id);
+    } catch {
+      candidate = undefined;
     }
+    if (run !== asyncRun.current) return;
     if (!candidate) {
       setPending({ mode: "resolve-error", suggestion });
       return;
@@ -601,10 +582,12 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
                         onMouseEnter={() => setActiveIndex(index)}
                         className={`block w-full px-3 py-2 text-left text-sm ${active}`}
                       >
-                        <SuggestionRow
-                          suggestion={option.suggestion}
-                          details={detailsOf(option.suggestion)}
-                        />
+                        <span className="font-medium text-ink">{option.suggestion.name}</span>
+                        {option.suggestion.where ? (
+                          <span className="block text-xs text-ink/60">
+                            {option.suggestion.where}
+                          </span>
+                        ) : null}
                       </button>
                     )}
                   </li>
@@ -743,7 +726,12 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       ) : null}
 
       {pending?.mode === "confirm" && confirmed ? (
-        <div className={`${PANEL} p-3`} data-testid="add-place-confirm">
+        // On a phone the card has the half sheet below the top bar to fit in, and scrolls there.
+        <div
+          className={`${PANEL} p-3 max-md:max-h-[calc(50dvh-5.5rem)] max-md:overflow-y-auto`}
+          data-testid="add-place-confirm"
+          ref={cardRef}
+        >
           <div className="flex items-start justify-between gap-2">
             <label className="block min-w-0 flex-1 text-xs font-medium text-ink">
               Name
@@ -798,58 +786,27 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
                 Save place
               </button>
               <p className="mt-2 text-xs text-ink/60">Or put it straight on a list:</p>
-              <AddToList
-                source={{ kind: "new", facts: { ...confirmed, name: name.trim() } }}
-                lists={lists}
-                idPrefix="field"
-                onAdded={(place) => {
-                  // Post-add enrichment (spec/src/data-model.md §Normative
-                  // rules): one shared best-effort pass fills missing facts
-                  // from the element's tags and its Wikipedia article. It
-                  // skips pins without an osmRef and never blocks the add.
-                  void enrich(place);
-                  reset();
-                  focusPlace(place.id);
-                }}
-              />
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: only watches its own field's events bubble, to scroll */}
+              <div onFocus={revealListChoices} onInput={revealListChoices}>
+                <AddToList
+                  source={{ kind: "new", facts: { ...confirmed, name: name.trim() } }}
+                  lists={lists}
+                  idPrefix="field"
+                  onAdded={(place) => {
+                    // Post-add enrichment (spec/src/data-model.md §Normative
+                    // rules): one shared best-effort pass fills missing facts
+                    // from the element's tags and its Wikipedia article. It
+                    // skips pins without an osmRef and never blocks the add.
+                    void enrich(place);
+                    reset();
+                    focusPlace(place.id);
+                  }}
+                />
+              </div>
             </>
           )}
         </div>
       ) : null}
     </div>
-  );
-}
-
-/**
- * A place not saved yet: its name, the street that tells branches apart, then
- * its hours and website. The last line keeps its height while empty, so rows
- * do not move under the pointer when the details land.
- */
-function SuggestionRow({
-  suggestion,
-  details,
-}: {
-  suggestion: PlaceSuggestion;
-  details: PlaceDetails | undefined;
-}) {
-  const facts = details?.candidate;
-  const site = facts?.website ? websiteLink(facts.website)?.host.replace(/^www\./, "") : undefined;
-  const contact = site ?? facts?.phone;
-  return (
-    <>
-      <span className="block truncate font-medium text-ink">{suggestion.name}</span>
-      <span className="block truncate text-xs text-ink/60">
-        {details?.where ?? suggestion.where}
-      </span>
-      <span
-        className="mt-0.5 flex h-4 items-center gap-2 text-[11px] text-ink/60"
-        data-testid="suggestion-facts"
-      >
-        {facts?.openingHours ? (
-          <span className="min-w-0 truncate font-mono">{facts.openingHours}</span>
-        ) : null}
-        {contact ? <span className="max-w-[60%] shrink-0 truncate">{contact}</span> : null}
-      </span>
-    </>
   );
 }

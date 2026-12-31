@@ -42,7 +42,7 @@ test.describe("the library owns places", () => {
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
 
     // Picking a result marks it on the map and centres it before anything is saved.
-    await pickCandidate(page, /Rua Example/);
+    await pickCandidate(page, /Café Central/);
     const canvas = page.getByTestId("map-canvas");
     await expect(canvas).toHaveAttribute("data-selection", "1");
     await expect(canvas).toHaveAttribute("data-center", "-9.1394,38.7139");

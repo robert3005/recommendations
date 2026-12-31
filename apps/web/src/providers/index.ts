@@ -9,17 +9,15 @@
  */
 import type { GeocoderCandidate, OsmRef } from "@psst/domain";
 import { OsmApiGeocoder } from "./osmApi";
-import { type PlaceDetails, type PlaceSuggestion, StadiaGeocoder } from "./stadia";
+import { type PlaceSuggestion, StadiaGeocoder } from "./stadia";
 
-export type { PlaceDetails, PlaceSuggestion } from "./stadia";
+export type { PlaceSuggestion } from "./stadia";
 
 export interface Geocoder {
   /** Dropdown rows while typing: cheap, and without coordinates. */
   suggest(text: string, bias?: { lat: number; lng: number }): Promise<PlaceSuggestion[]>;
   /** The full record — position, address — behind a picked suggestion. */
   resolve(id: string): Promise<GeocoderCandidate | undefined>;
-  /** The full records behind a settled dropdown, in one call, by suggestion id. */
-  details(ids: readonly string[]): Promise<Map<string, PlaceDetails>>;
   /** Full results in one call, for the import ladder. */
   search(text: string, bias?: { lat: number; lng: number }): Promise<GeocoderCandidate[]>;
   lookup(ref: OsmRef): Promise<GeocoderCandidate | undefined>;
@@ -31,7 +29,6 @@ const osmApi = new OsmApiGeocoder();
 export const geocoder: Geocoder = {
   suggest: (text, bias) => stadia.suggest(text, bias),
   resolve: (id) => stadia.resolve(id),
-  details: (ids) => stadia.details(ids),
   search: (text, bias) => stadia.search(text, bias),
   lookup: (ref) => osmApi.lookup(ref),
 };

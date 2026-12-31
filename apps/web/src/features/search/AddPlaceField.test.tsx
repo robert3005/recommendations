@@ -16,7 +16,6 @@ import { AddPlaceField } from "./AddPlaceField";
 const geocoder = vi.hoisted(() => ({
   suggest: vi.fn(),
   resolve: vi.fn(),
-  details: vi.fn(),
   search: vi.fn(),
   lookup: vi.fn(),
 }));
@@ -46,8 +45,6 @@ function renderField() {
 beforeEach(() => {
   geocoder.suggest.mockReset();
   geocoder.resolve.mockReset();
-  geocoder.details.mockReset();
-  geocoder.details.mockResolvedValue(new Map());
   geocoder.search.mockReset();
   geocoder.lookup.mockReset();
   expandShortLink.mockReset();
@@ -252,49 +249,16 @@ describe("typing to search", () => {
     expect(card.textContent).toContain("Praça da Estrela, Lisboa");
   });
 
-  it("tells branches apart once typing rests, and picks from what it already fetched", async () => {
-    const branch = (id: string) => ({ id, name: "Dishoom", where: "London, England" });
-    geocoder.suggest.mockResolvedValue([branch("a"), branch("b")]);
-    geocoder.details.mockResolvedValue(
-      new Map([
-        [
-          "a",
-          {
-            where: "22 Kingly Street, Soho, London",
-            candidate: {
-              name: "Dishoom",
-              lat: 51.513,
-              lng: -0.139,
-              address: "22 Kingly Street, London W1B 5QP",
-              openingHours: "Mo-Su 08:00-23:00",
-              website: "https://www.dishoom.com/carnaby/",
-            },
-          },
-        ],
-        [
-          "b",
-          {
-            where: "7 Boundary Street, Shoreditch, London",
-            candidate: { name: "Dishoom", lat: 51.524, lng: -0.077 },
-          },
-        ],
-      ]),
-    );
+  it("marks and centres the picked place with its facts, and unmarks it on cancel", async () => {
+    geocoder.suggest.mockResolvedValue([SUGGESTION]);
+    geocoder.resolve.mockResolvedValue({ ...RESOLVED, openingHours: "Mo-Su 07:00-24:00" });
     renderField();
-    await userEvent.type(screen.getByRole("combobox", { name: "Add a place" }), "dishoom");
-    const soho = await screen.findByRole("option", { name: /Soho/ });
-    expect(soho.textContent).toContain("Mo-Su 08:00-23:00");
-    expect(soho.textContent).toContain("dishoom.com");
-    expect(screen.getByRole("option", { name: /Shoreditch/ })).toBeInTheDocument();
-    expect(geocoder.details).toHaveBeenCalledTimes(1);
-    expect(geocoder.details).toHaveBeenCalledWith(["a", "b"]);
-
-    await userEvent.click(soho);
-    expect(screen.getByTestId("confirm-where").textContent).toContain("22 Kingly Street");
-    expect(geocoder.resolve).not.toHaveBeenCalled();
-    // The map goes there and marks it; cancelling takes the mark away.
-    expect(useUiStore.getState().flyTo).toMatchObject({ lat: 51.513, lng: -0.139 });
-    expect(useUiStore.getState().previewPin).toMatchObject({ name: "Dishoom", lat: 51.513 });
+    await userEvent.type(screen.getByRole("combobox", { name: "Add a place" }), "estrela");
+    await userEvent.click(await screen.findByRole("option", { name: /Jardim da Estrela/ }));
+    const card = await screen.findByTestId("add-place-confirm");
+    expect(card.textContent).toContain("Mo-Su 07:00-24:00");
+    expect(useUiStore.getState().flyTo).toMatchObject({ lat: 38.7154, lng: -9.1607 });
+    expect(useUiStore.getState().previewPin).toMatchObject({ name: "Jardim da Estrela" });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(useUiStore.getState().previewPin).toBeNull();
   });

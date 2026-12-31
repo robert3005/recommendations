@@ -173,39 +173,6 @@ describe("StadiaGeocoder.resolve", () => {
   });
 });
 
-describe("StadiaGeocoder.details", () => {
-  it("fetches every id in one call and places each by street, neighbourhood and town", async () => {
-    const venue = (gid: string, properties: object) => ({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: [-0.12, 51.51] },
-      properties: { gid, name: "Dishoom", coarse_location: "London, England", ...properties },
-    });
-    const area = (name: string) => ({
-      whosonfirst: { neighbourhood: { name }, locality: { name: "London" } },
-    });
-    const seen = serve("place_details", [
-      venue("a", {
-        address_components: { number: "22", street: "Kingly Street" },
-        context: area("Soho"),
-      }),
-      venue("b", {
-        context: area("Borough"),
-        addendum: { foursquare: { tel: "020 3006 7013", website: "http://plain.example" } },
-      }),
-      venue("c", {}),
-    ]);
-    const details = await new StadiaGeocoder(STADIA_TEST_URL, undefined).details(["a", "b", "c"]);
-    expect(seen).toHaveLength(1);
-    expect(seen[0]?.searchParams.get("ids")).toBe("a,b,c");
-    expect(details.get("a")?.where).toBe("22 Kingly Street, Soho, London");
-    expect(details.get("b")?.where).toBe("Borough, London");
-    expect(details.get("b")?.candidate.phone).toBe("020 3006 7013");
-    // https only, like every website fact.
-    expect(details.get("b")?.candidate.website).toBeUndefined();
-    expect(details.get("c")?.where).toBe("London, England");
-  });
-});
-
 describe("StadiaGeocoder.search", () => {
   it("asks for venues first and widens to every place layer only on a miss", async () => {
     const layers: (string | null)[] = [];
