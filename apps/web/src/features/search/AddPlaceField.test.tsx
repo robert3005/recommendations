@@ -263,6 +263,21 @@ describe("typing to search", () => {
     expect(useUiStore.getState().previewPin).toBeNull();
   });
 
+  it("lists same-name branches apart by distance, and exact repeats once", async () => {
+    const branch = (id: string, distanceKm: number) => ({
+      id,
+      name: "Dishoom",
+      where: "London, England",
+      distanceKm,
+    });
+    geocoder.suggest.mockResolvedValue([branch("a", 1.42), branch("b", 12.6), branch("c", 1.41)]);
+    renderField();
+    await userEvent.type(screen.getByRole("combobox", { name: "Add a place" }), "dishoom");
+    const labels = await screen.findAllByTestId("suggestion-distance");
+    expect(labels.map((l) => l.textContent)).toEqual(["1.4 km", "13 km"]);
+    expect(screen.getByTestId("search-section-geo").textContent).toContain("From map centre");
+  });
+
   it("offers retry when the picked place's record cannot be fetched", async () => {
     geocoder.suggest.mockResolvedValue([SUGGESTION]);
     geocoder.resolve.mockRejectedValueOnce(new Error("offline"));

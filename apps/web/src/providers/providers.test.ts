@@ -90,6 +90,13 @@ describe("StadiaGeocoder.suggest", () => {
     expect(seen[1]?.searchParams.has("focus.point.lat")).toBe(false);
   });
 
+  it("carries the distance from the bias point when the provider gives one", async () => {
+    const row = stadiaSuggestion(stadiaFoursquarePlace);
+    serve("autocomplete", [{ ...row, properties: { ...row.properties, distance: 2.621 } }]);
+    const [result] = await new StadiaGeocoder(STADIA_TEST_URL, undefined).suggest("col");
+    expect(result?.distanceKm).toBe(2.621);
+  });
+
   it("enforces the caller's result budget when the upstream ignores its size", async () => {
     serve("autocomplete", stadiaCafePlaces.map(stadiaSuggestion));
     const results = await new StadiaGeocoder(STADIA_TEST_URL, undefined).suggest("caf", undefined, {

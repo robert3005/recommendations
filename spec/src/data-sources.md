@@ -46,7 +46,8 @@ One interface, two providers. Place search runs on **Stadia Maps' geocoder (v2)*
 OSM plus Foursquare OS Places venues, deduplicated; exact element lookup runs on the OSM API.
 
 - `suggest(text, bias?)` — `/v2/autocomplete`, the search field's dropdown. One credit per
-  keystroke, and deliberately slim: a name, a coarse "where" line and a `gid` — **no
+  keystroke, and deliberately slim: a name, a coarse "where" line, the distance
+  from the bias point (the map's centre on a ~1 km grid) and a `gid` — **no
   coordinates**.
 - `resolve(gid)` — `/v2/place_details` for the one suggestion the user picks: its position,
   address, opening hours, phone and website (https only). Stadia prices it at 20 credits, so it

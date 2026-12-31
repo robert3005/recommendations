@@ -117,11 +117,12 @@ export function MapCanvas() {
       const stored = await repo.getSetting<Viewport>(VIEWPORT_KEY).catch(() => undefined);
       if (cancelled) return;
       setFirstLaunch(true);
-      setStartViewport(
-        isViewport(stored)
-          ? stored
-          : viewportFromTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone),
-      );
+      const start = isViewport(stored)
+        ? stored
+        : viewportFromTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      setStartViewport(start);
+      // Search measures from the map's centre before the map is first moved.
+      if (!useUiStore.getState().mapCenter) useUiStore.getState().setMapCenter(start);
     })();
     return () => {
       cancelled = true;

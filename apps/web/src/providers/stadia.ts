@@ -30,6 +30,8 @@ export interface PlaceSuggestion {
   name: string;
   /** The coarse location line, e.g. "London, England". */
   where?: string;
+  /** Kilometres from the bias point the search was made with; absent without one. */
+  distanceKm?: number;
   osmRef?: OsmRef;
 }
 
@@ -45,6 +47,7 @@ interface StadiaFeature {
     gid?: string;
     name?: string;
     coarse_location?: string;
+    distance?: number;
     formatted_address_line?: string;
     address_components?: { number?: string; street?: string; postal_code?: string };
     context?: { whosonfirst?: { locality?: { name?: string } } };
@@ -93,6 +96,7 @@ function toSuggestion(feature: StadiaFeature): PlaceSuggestion | undefined {
     id: props.gid,
     name: props.name,
     ...(props.coarse_location ? { where: props.coarse_location } : {}),
+    ...(typeof props.distance === "number" ? { distanceKm: props.distance } : {}),
     ...(osmRef ? { osmRef } : {}),
   };
 }

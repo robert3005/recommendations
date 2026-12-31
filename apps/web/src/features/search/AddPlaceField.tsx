@@ -72,6 +72,12 @@ function foundFacts(...sources: (FoundFacts | null | undefined)[]): FoundFacts {
   return facts;
 }
 
+/** "0.4 km", "12 km": a decimal only where it tells neighbours apart. */
+function distanceLabel(km: number | undefined): string | undefined {
+  if (km === undefined) return undefined;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString("en")} km`;
+}
+
 const osmElementKey = (ref: OsmRef) => ["osm-element", osmRefKey(ref)];
 
 function useDebounced<T>(value: T, delayMs: number): T {
@@ -160,13 +166,14 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       field?.removeEventListener("focusout", onFocusOut);
     };
   }, [open]);
-  // The geocoder leans toward what the canvas shows; coarsened so panning a
-  // little does not re-run the search.
+  // The geocoder leans toward what the canvas shows, and the rows' distances
+  // count from there. Coarsened to the ~1 km grid the stored camera uses, so a
+  // located position is never sent precisely.
   const mapCenter = useUiStore((s) => s.mapCenter);
   const bias =
     biasProp ??
     (mapCenter
-      ? { lat: Math.round(mapCenter.lat * 10) / 10, lng: Math.round(mapCenter.lng * 10) / 10 }
+      ? { lat: Math.round(mapCenter.lat * 100) / 100, lng: Math.round(mapCenter.lng * 100) / 100 }
       : undefined);
   const patchFilter = useLibraryStore((s) => s.patchFilter);
   const library = useLibraryFacets();
@@ -175,7 +182,8 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   const searchQuery = useQuery({
     queryKey: ["geocode", debouncedQuery, bias?.lat, bias?.lng],
     queryFn: () => geocoder.suggest(debouncedQuery, bias),
-    enabled: online && debouncedQuery.length >= 2,
+    // Moving the map while the results are put away costs no search.
+    enabled: online && open && debouncedQuery.length >= 2,
     placeholderData: (prev) => prev,
   });
   const results: PlaceSuggestion[] =
@@ -192,11 +200,12 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     ),
   );
   // A geocoder hit that is already saved is not offered as "new"; identical
-  // name + location repeats collapse to one row.
+  // name + location + distance repeats collapse to one row, while branches of
+  // one restaurant in one city stay apart.
   const seenGeo = new Set<string>();
   const freshResults = results.filter((c) => {
     if (c.osmRef && savedOsm.has(`${c.osmRef.type}/${c.osmRef.id}`)) return false;
-    const key = `${c.name}|${c.where ?? ""}`;
+    const key = `${c.name}|${c.where ?? ""}|${distanceLabel(c.distanceKm) ?? ""}`;
     if (seenGeo.has(key)) return false;
     seenGeo.add(key);
     return true;
@@ -532,6 +541,10 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
                         data-testid={`search-section-${option.kind}`}
                       >
                         {heading}
+                        {option.kind === "geo" &&
+                        freshResults.some((c) => c.distanceKm !== undefined) ? (
+                          <span className="float-right">From map centre</span>
+                        ) : null}
                       </p>
                     ) : null}
                     {option.kind === "library" ? (
@@ -582,7 +595,17 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
                         onMouseEnter={() => setActiveIndex(index)}
                         className={`block w-full px-3 py-2 text-left text-sm ${active}`}
                       >
-                        <span className="font-medium text-ink">{option.suggestion.name}</span>
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="font-medium text-ink">{option.suggestion.name}</span>
+                          {option.suggestion.distanceKm !== undefined ? (
+                            <span
+                              className="shrink-0 text-xs text-ink/60"
+                              data-testid="suggestion-distance"
+                            >
+                              {distanceLabel(option.suggestion.distanceKm)}
+                            </span>
+                          ) : null}
+                        </span>
                         {option.suggestion.where ? (
                           <span className="block text-xs text-ink/60">
                             {option.suggestion.where}
