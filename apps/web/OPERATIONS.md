@@ -30,6 +30,10 @@ done
 
 Expect `301` and an `https://` location from each.
 
+HSTS is on in the same place (six months, `includeSubDomains`, `preload`), so
+browsers that have visited refuse plain HTTP on every `psst.place` subdomain:
+any new subdomain must serve HTTPS from the start.
+
 ## Settings
 
 | File | In git | Holds |
