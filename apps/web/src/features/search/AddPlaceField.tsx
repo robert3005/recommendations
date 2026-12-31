@@ -19,16 +19,17 @@
  * above). Offline both fail politely — nothing queues; the user retries
  * online (spec/src/interop.md).
  */
-import type { GeocoderCandidate, OsmRef, PlaceFacets } from "@psst/domain";
-import { matchesFilter, parsePastedLink, placeKindLine } from "@psst/domain";
-import { useQuery } from "@tanstack/react-query";
+import type { GeocoderCandidate, OsmRef, Place, PlaceFacets } from "@psst/domain";
+import { matchesFilter, osmRefKey, parsePastedLink, placeKindLine } from "@psst/domain";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLists } from "../../data/hooks";
 import { useRepo } from "../../data/RepoContext";
 import type { NewPlaceFacts } from "../../data/repo";
 import { useOnline } from "../../lib/useOnline";
-import { geocoder, type PlaceSuggestion } from "../../providers";
+import { geocoder, type PlaceDetails, type PlaceSuggestion } from "../../providers";
 import { useLibraryStore } from "../../state/library";
+import { paneCovered, usePaneStore } from "../../state/pane";
 import { useSelectionStore } from "../../state/projection";
 import { useUiStore } from "../../state/ui";
 import { useLibraryFacets } from "../library/facets";
@@ -36,6 +37,7 @@ import { RatingStars } from "../library/Stars";
 import { OwnTag } from "../library/TagChip";
 import { AddToList } from "../place/AddToList";
 import { enrichPlace } from "../place/enrichment";
+import { PlaceFacts, websiteLink } from "../place/PlaceFacts";
 import { expandShortLink } from "./resolveLink";
 
 type Pending =
@@ -47,6 +49,30 @@ type Pending =
   | { mode: "resolve"; suggestion: PlaceSuggestion }
   | { mode: "resolve-error"; suggestion: PlaceSuggestion }
   | { mode: "confirm"; facts: Omit<NewPlaceFacts, "name">; suggestedName?: string };
+
+/** The facts a found place carries into the library, beyond name and position. */
+const FACT_KEYS = [
+  "address",
+  "imageUrl",
+  "website",
+  "phone",
+  "openingHours",
+  "cuisine",
+  "wheelchair",
+] as const;
+type FoundFacts = Pick<NewPlaceFacts, (typeof FACT_KEYS)[number]>;
+
+/** The first source that has a fact wins. */
+function foundFacts(...sources: (FoundFacts | null | undefined)[]): FoundFacts {
+  const facts: FoundFacts = {};
+  for (const key of FACT_KEYS) {
+    const value = sources.find((source) => source?.[key])?.[key];
+    if (value) facts[key] = value;
+  }
+  return facts;
+}
+
+const osmElementKey = (ref: OsmRef) => ["osm-element", osmRefKey(ref)];
 
 function useDebounced<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -64,6 +90,12 @@ export interface AddPlaceFieldProps {
   onShowAll?: () => void;
 }
 
+/**
+ * How long typing must rest before the rows' details are fetched: they cost
+ * twenty times a suggestion call (spec/src/data-sources.md §Geocoder).
+ */
+const DETAILS_PAUSE_MS = 500;
+
 /** Library matches offered in the dropdown before "show all". */
 const LIBRARY_LIMIT = 5;
 
@@ -78,9 +110,14 @@ type Option =
 
 export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps) {
   const repo = useRepo();
+  const queryClient = useQueryClient();
   const lists = useLists();
   // Select AND fly in one call (spec/src/map-view.md §Selection is bidirectional).
   const focusPlace = useSelectionStore((s) => s.focusPlace);
+  const clearSelection = useSelectionStore((s) => s.clearSelection);
+  const requestFlyTo = useUiStore((s) => s.requestFlyTo);
+  const setPreviewPin = useUiStore((s) => s.setPreviewPin);
+  useEffect(() => () => setPreviewPin(null), [setPreviewPin]);
 
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -89,6 +126,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const debouncedQuery = useDebounced(query.trim(), 250);
+  const settledQuery = useDebounced(query.trim(), DETAILS_PAUSE_MS);
   const listboxId = useId();
   const fieldRef = useRef<HTMLDivElement>(null);
   /** Counts paste/pick fetches so a late answer never lands on a newer state. */
@@ -153,12 +191,28 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       f.place.osmRef ? [`${f.place.osmRef.type}/${f.place.osmRef.id}`] : [],
     ),
   );
-  // A geocoder hit that is already saved is not offered as "new"; identical
-  // name + location repeats collapse to one row.
+  // A geocoder hit that is already saved is not offered as "new".
+  const unsaved = results.filter(
+    (c) => !(c.osmRef && savedOsm.has(`${c.osmRef.type}/${c.osmRef.id}`)),
+  );
+  // Once typing rests, one call fetches what the rows say beyond a name.
+  const detailIds = unsaved.map((c) => c.id);
+  const detailsQuery = useQuery({
+    queryKey: ["geocode-details", ...detailIds],
+    queryFn: () => geocoder.details(detailIds),
+    enabled:
+      online && open && detailIds.length > 0 && settledQuery === typed && !searchQuery.isFetching,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  const detailsOf = (c: PlaceSuggestion): PlaceDetails | undefined => detailsQuery.data?.get(c.id);
+  // Repeats collapse to one row only when their full location matches too:
+  // branches of one restaurant share a name and a city. Until the details are
+  // in, every row stays, so none jumps in later.
   const seenGeo = new Set<string>();
-  const freshResults = results.filter((c) => {
-    if (c.osmRef && savedOsm.has(`${c.osmRef.type}/${c.osmRef.id}`)) return false;
-    const key = `${c.name}|${c.where ?? ""}`;
+  const freshResults = unsaved.filter((c) => {
+    if (detailsQuery.isPending) return true;
+    const key = `${c.name}|${detailsOf(c)?.where ?? c.where ?? ""}`;
     if (seenGeo.has(key)) return false;
     seenGeo.add(key);
     return true;
@@ -197,6 +251,13 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   const confirmFacts = (facts: Omit<NewPlaceFacts, "name">, suggestedName?: string) => {
     setPending({ mode: "confirm", facts, ...(suggestedName ? { suggestedName } : {}) });
     setName(suggestedName ?? "");
+    // Show where it is: mark it, bring it to the middle of the map, and on a
+    // phone lower a sheet that hides the map.
+    clearSelection();
+    setPreviewPin({ name: suggestedName ?? "", lat: facts.lat, lng: facts.lng });
+    requestFlyTo({ lat: facts.lat, lng: facts.lng, zoom: 16 });
+    const pane = usePaneStore.getState();
+    if (paneCovered(pane)) pane.collapse();
   };
 
   /** The one paste-time network call: exact facts for a pasted OSM element. */
@@ -205,14 +266,14 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     try {
       const candidate = await geocoder.lookup(ref);
       if (!candidate) throw new Error("no such element");
+      queryClient.setQueryData(osmElementKey(ref), candidate);
       confirmFacts(
         {
           lat: candidate.lat,
           lng: candidate.lng,
-          ...(candidate.address ? { address: candidate.address } : {}),
+          ...foundFacts(candidate),
           origin: "osm",
           osmRef: ref,
-          ...(candidate.imageUrl ? { imageUrl: candidate.imageUrl } : {}),
         },
         candidate.name,
       );
@@ -308,22 +369,25 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   };
 
   /**
-   * A suggestion is only a name and a rough "where": the pick fetches the full
-   * record — its position and address — before the confirm card can open. A
-   * stale answer (the user moved on) is dropped.
+   * A suggestion is only a name and a rough "where": the confirm card needs
+   * the full record. Usually the row's details already hold it; a pick made
+   * before they arrived fetches it. A stale answer (the user moved on) is
+   * dropped.
    */
   const pickSuggestion = async (suggestion: PlaceSuggestion) => {
     const run = ++asyncRun.current;
     setOpen(false);
     setActiveIndex(-1);
-    setPending({ mode: "resolve", suggestion });
-    let candidate: GeocoderCandidate | undefined;
-    try {
-      candidate = await geocoder.resolve(suggestion.id);
-    } catch {
-      candidate = undefined;
+    let candidate: GeocoderCandidate | undefined = detailsOf(suggestion)?.candidate;
+    if (!candidate) {
+      setPending({ mode: "resolve", suggestion });
+      try {
+        candidate = await geocoder.resolve(suggestion.id);
+      } catch {
+        candidate = undefined;
+      }
+      if (run !== asyncRun.current) return;
     }
-    if (run !== asyncRun.current) return;
     if (!candidate) {
       setPending({ mode: "resolve-error", suggestion });
       return;
@@ -334,7 +398,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       {
         lat: candidate.lat,
         lng: candidate.lng,
-        ...(candidate.address ? { address: candidate.address } : {}),
+        ...foundFacts(candidate),
         origin: "search",
         ...(candidate.osmRef ? { osmRef: candidate.osmRef } : {}),
       },
@@ -342,8 +406,39 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     );
   };
 
+  // The element's own tags add the cuisine and photo search does not carry.
+  // Best effort: the card is complete enough to save without them.
+  const confirmFactsBase = pending?.mode === "confirm" ? pending.facts : undefined;
+  const confirmRef = confirmFactsBase?.osmRef;
+  const elementQuery = useQuery({
+    queryKey: confirmRef ? osmElementKey(confirmRef) : ["osm-element"],
+    queryFn: async () => (confirmRef && (await geocoder.lookup(confirmRef))) ?? null,
+    enabled: online && confirmRef !== undefined,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  const confirmed = confirmFactsBase
+    ? { ...confirmFactsBase, ...foundFacts(confirmFactsBase, elementQuery.data) }
+    : undefined;
+  /** Post-add enrichment reads the element the card already fetched. */
+  const enrich = (place: Place) =>
+    enrichPlace(
+      repo,
+      {
+        lookup: async (ref) =>
+          (await queryClient.fetchQuery({
+            queryKey: osmElementKey(ref),
+            queryFn: async () => (await geocoder.lookup(ref)) ?? null,
+            staleTime: Number.POSITIVE_INFINITY,
+            retry: false,
+          })) ?? undefined,
+      },
+      place,
+    );
+
   const reset = () => {
     asyncRun.current++;
+    setPreviewPin(null);
     setPending(undefined);
     setQuery("");
     setName("");
@@ -359,7 +454,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       // Already in the library (exactly, or by name and position): open that
       // place rather than minting a second copy.
       const place = result.status === "name-proximity-conflict" ? result.existing : result.place;
-      if (result.status === "saved") void enrichPlace(repo, geocoder, place);
+      if (result.status === "saved") void enrich(place);
       reset();
       focusPlace(place.id);
     } finally {
@@ -506,12 +601,10 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
                         onMouseEnter={() => setActiveIndex(index)}
                         className={`block w-full px-3 py-2 text-left text-sm ${active}`}
                       >
-                        <span className="font-medium text-ink">{option.suggestion.name}</span>
-                        {option.suggestion.where ? (
-                          <span className="block text-xs text-ink/60">
-                            {option.suggestion.where}
-                          </span>
-                        ) : null}
+                        <SuggestionRow
+                          suggestion={option.suggestion}
+                          details={detailsOf(option.suggestion)}
+                        />
                       </button>
                     )}
                   </li>
@@ -649,7 +742,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
         </output>
       ) : null}
 
-      {pending?.mode === "confirm" ? (
+      {pending?.mode === "confirm" && confirmed ? (
         <div className={`${PANEL} p-3`} data-testid="add-place-confirm">
           <div className="flex items-start justify-between gap-2">
             <label className="block min-w-0 flex-1 text-xs font-medium text-ink">
@@ -672,11 +765,22 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
               ✕
             </button>
           </div>
-          {pending.facts.address ? (
-            <p className="mt-1 text-xs text-ink/80" data-testid="confirm-where">
-              {pending.facts.address}
+          {confirmed.cuisine ? (
+            <p className="mt-1 text-xs text-ink/70" data-testid="confirm-kind">
+              {placeKindLine(confirmed)}
             </p>
           ) : null}
+          {confirmed.address ? (
+            <p className="mt-1 text-xs text-ink/80" data-testid="confirm-where">
+              {confirmed.address}
+            </p>
+          ) : null}
+          <PlaceFacts
+            website={confirmed.website}
+            phone={confirmed.phone}
+            openingHours={confirmed.openingHours}
+            wheelchair={confirmed.wheelchair}
+          />
           <p className="mt-1 font-mono text-[11px] text-ink/60">
             at {pending.facts.lat.toFixed(5)}, {pending.facts.lng.toFixed(5)}
           </p>
@@ -687,7 +791,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
               <button
                 type="button"
                 disabled={saving}
-                onClick={() => void saveWithoutList({ ...pending.facts, name: name.trim() })}
+                onClick={() => void saveWithoutList({ ...confirmed, name: name.trim() })}
                 className="mt-2 rounded-pill bg-ink px-3.5 py-1.5 text-sm font-medium text-paper disabled:opacity-40"
                 data-testid="save-place"
               >
@@ -695,7 +799,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
               </button>
               <p className="mt-2 text-xs text-ink/60">Or put it straight on a list:</p>
               <AddToList
-                source={{ kind: "new", facts: { ...pending.facts, name: name.trim() } }}
+                source={{ kind: "new", facts: { ...confirmed, name: name.trim() } }}
                 lists={lists}
                 idPrefix="field"
                 onAdded={(place) => {
@@ -703,7 +807,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
                   // rules): one shared best-effort pass fills missing facts
                   // from the element's tags and its Wikipedia article. It
                   // skips pins without an osmRef and never blocks the add.
-                  void enrichPlace(repo, geocoder, place);
+                  void enrich(place);
                   reset();
                   focusPlace(place.id);
                 }}
@@ -713,5 +817,39 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * A place not saved yet: its name, the street that tells branches apart, then
+ * its hours and website. The last line keeps its height while empty, so rows
+ * do not move under the pointer when the details land.
+ */
+function SuggestionRow({
+  suggestion,
+  details,
+}: {
+  suggestion: PlaceSuggestion;
+  details: PlaceDetails | undefined;
+}) {
+  const facts = details?.candidate;
+  const site = facts?.website ? websiteLink(facts.website)?.host.replace(/^www\./, "") : undefined;
+  const contact = site ?? facts?.phone;
+  return (
+    <>
+      <span className="block truncate font-medium text-ink">{suggestion.name}</span>
+      <span className="block truncate text-xs text-ink/60">
+        {details?.where ?? suggestion.where}
+      </span>
+      <span
+        className="mt-0.5 flex h-4 items-center gap-2 text-[11px] text-ink/60"
+        data-testid="suggestion-facts"
+      >
+        {facts?.openingHours ? (
+          <span className="min-w-0 truncate font-mono">{facts.openingHours}</span>
+        ) : null}
+        {contact ? <span className="max-w-[60%] shrink-0 truncate">{contact}</span> : null}
+      </span>
+    </>
   );
 }

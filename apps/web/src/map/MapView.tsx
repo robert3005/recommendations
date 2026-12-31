@@ -546,10 +546,13 @@ export function MapView({
       }
     });
 
+    // MapLibre repaints a changed source a moment later: a pin already gone
+    // from the projection can still be on screen, and must not take the click.
+    const isCurrentPin = (id: unknown) => placePinsRef.current.some((pin) => pin.placeId === id);
     map.on("click", "saved-pins", (e) => {
       const feature = e.features?.[0];
       const id = feature?.properties?.placeId as string | undefined;
-      if (id) callbacksRef.current.onSelectPlace?.(id);
+      if (id && isCurrentPin(id)) callbacksRef.current.onSelectPlace?.(id);
     });
     map.on("click", "saved-clusters", async (e) => {
       const feature = e.features?.[0];
@@ -579,7 +582,9 @@ export function MapView({
     map.on("click", (e) => {
       if (!callbacksRef.current.onMapClick) return;
       if (typeof map.queryRenderedFeatures === "function" && map.getLayer?.("saved-pins")) {
-        const hits = map.queryRenderedFeatures(e.point, { layers: [...PIN_LAYER_IDS] });
+        const hits = map
+          .queryRenderedFeatures(e.point, { layers: [...PIN_LAYER_IDS] })
+          .filter((hit) => hit.layer.id !== "saved-pins" || isCurrentPin(hit.properties.placeId));
         if (hits.length > 0) return;
       }
       callbacksRef.current.onMapClick({ lat: e.lngLat.lat, lng: e.lngLat.lng });

@@ -202,8 +202,12 @@ from a note, or a dish reviewers mention all find a place — and shows up to fi
 **Your places**, then **Show all N on the map**, which applies the text as the home filter
 (Enter with nothing highlighted does the same). Below, under **Add a new place**, are the
 geocoder's results, leaning toward what the canvas is showing, with places already saved and
-exact repeats left out. Picking a saved place opens it; picking a new one opens the confirm
-card: the name (editable), the address, and **Save place** — one press, no list — with a list
+exact repeats left out. Each shows its name, its street, neighbourhood and town — so branches
+of one restaurant are told apart — and its opening hours and website or phone when known.
+Picking a saved place opens it and centres it, even when a filter, a hidden layer or the open
+post leaves it off the map. Picking a new one marks it with a vermilion pin, centres the map on
+it (a phone sheet covering the map drops to half), and opens the confirm
+card: the name (editable), the cuisine, address and contact facts, and **Save place** — one press, no list — with a list
 picker beside it for putting the place straight on a list.
 
 Pasting a Google Maps / Apple Maps / OSM URL goes to the same confirm card (parsed on the

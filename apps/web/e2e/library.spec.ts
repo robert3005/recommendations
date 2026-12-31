@@ -41,6 +41,15 @@ test.describe("the library owns places", () => {
     await page.goto("/");
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
 
+    // Picking a result marks it on the map and centres it before anything is saved.
+    await pickCandidate(page, /Rua Example/);
+    const canvas = page.getByTestId("map-canvas");
+    await expect(canvas).toHaveAttribute("data-selection", "1");
+    await expect(canvas).toHaveAttribute("data-center", "-9.1394,38.7139");
+    await expect(canvas).toHaveAttribute("data-zoom", "16.00");
+    await page.getByTestId("add-place-confirm").getByRole("button", { name: "Cancel" }).click();
+    await expect(canvas).toHaveAttribute("data-pins", "0");
+
     await savePlace(page, /Café Central/);
     const details = page.getByTestId("place-details");
     // On desktop the card is its own vertical in the shell row — a labelled

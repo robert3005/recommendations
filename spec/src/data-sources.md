@@ -48,15 +48,20 @@ OSM plus Foursquare OS Places venues, deduplicated; exact element lookup runs on
 - `suggest(text, bias?)` — `/v2/autocomplete`, the search field's dropdown. One credit per
   keystroke, and deliberately slim: a name, a coarse "where" line and a `gid` — **no
   coordinates**.
-- `resolve(gid)` — `/v2/place_details` for the one suggestion the user picks: its position and
-  address. The confirm card opens only once this answers; failing, the field offers Retry.
+- `details(gids)` — `/v2/place_details` for every row of the dropdown in one call, made once
+  typing rests for half a second: position, street, neighbourhood, opening hours, phone, website
+  (https only). Stadia prices the endpoint at 20 credits, so never per keystroke. Best effort:
+  without it the rows keep their coarse line.
+- `resolve(gid)` — the same endpoint for a suggestion picked before its details arrived. The
+  confirm card opens only once this answers; failing, the field offers Retry.
 - `search(text, bias?)` — `/v2/search`, full records in one call. Serves the Title + Address step
   of the import coordinate ladder ([Import & Export](./interop.md)), which needs every result's
   position. Asked for a name and an address across all layers, Stadia answers with the
   address record alone, so the adapter asks for venues first and widens to addresses, streets and
   localities only when no venue matches.
-- `lookup(osmRef)` — exact element fetch on the OSM API. Serves OSM element URL paste and
-  add-time enrichment.
+- `lookup(osmRef)` — exact element fetch on the OSM API. Serves OSM element URL paste, the
+  confirm card (cuisine and photo, which search does not carry) and add-time enrichment; one
+  fetch covers the last two.
 
 A result records its `osmRef` whenever Stadia sources it from OSM ([Data Model](./data-model.md)).
 A result from any other source (Foursquare OS Places, OpenAddresses, Who's on First) carries no

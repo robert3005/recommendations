@@ -154,7 +154,7 @@ export interface GeocoderCandidate {
   address?: string;
   osmRef?: OsmRef;
   imageUrl?: string; // Wikimedia-hosted photo, set only by the exact OSM element lookup
-  // Richer POI facts, mapped from the element's tags by the exact lookup only.
+  // Richer POI facts, from the exact lookup's tags or a search result's full record.
   website?: string; // https only
   phone?: string;
   openingHours?: string;

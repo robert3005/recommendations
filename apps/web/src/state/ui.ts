@@ -4,6 +4,9 @@ import { create } from "zustand";
 interface UiState {
   /** A one-shot camera request with explicit coordinates (place-card flights). */
   flyTo: { lat: number; lng: number; zoom?: number } | null;
+  /** A found place that is not saved yet: marked on the canvas while its confirm card is open. */
+  previewPin: { name: string; lat: number; lng: number } | null;
+  setPreviewPin: (pin: { name: string; lat: number; lng: number } | null) => void;
   /**
    * The home overlay's layer toggles (spec/src/map-view.md §Layers): every
    * list and saved view shows by default; toggling hides its places. Holds
@@ -22,6 +25,8 @@ interface UiState {
 
 export const useUiStore = create<UiState>((set) => ({
   flyTo: null,
+  previewPin: null,
+  setPreviewPin: (previewPin) => set({ previewPin }),
   hiddenListIds: [],
   mapCenter: null,
   setMapCenter: (center) => set({ mapCenter: { lat: center.lat, lng: center.lng } }),

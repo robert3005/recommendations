@@ -6,8 +6,11 @@
  *  - `suggest` — `/v2/autocomplete`, one credit per keystroke. Its features
  *    are slim on purpose: a name, a coarse "where" line and a `gid`, and
  *    **no coordinates**.
- *  - `resolve` — `/v2/place_details` for the one suggestion the user picked:
- *    the full record, with its position.
+ *  - `details` — `/v2/place_details` for a whole settled dropdown in one call:
+ *    street, neighbourhood, hours, website — what tells eight branches of one
+ *    restaurant apart. Twenty credits, so only once typing pauses.
+ *  - `resolve` — the same endpoint for one picked suggestion whose details
+ *    had not arrived.
  *  - `search` — `/v2/search`, full records in one call, for the import
  *    ladder's Title + Address rung, which needs positions for every result.
  *    Asked for a name and an address across all layers it answers with the
@@ -33,6 +36,19 @@ export interface PlaceSuggestion {
   osmRef?: OsmRef;
 }
 
+/** The full record behind a suggestion: what it saves, and how a row describes it. */
+export interface PlaceDetails {
+  candidate: GeocoderCandidate;
+  /** One line that places it: street, neighbourhood, town. */
+  where?: string;
+}
+
+/** Provider facts as OSM and Foursquare spell them. */
+interface StadiaAddendum {
+  osm?: { opening_hours?: string; phone?: string; website?: string; wheelchair?: string };
+  foursquare?: { tel?: string; website?: string };
+}
+
 interface StadiaFeature {
   geometry?: { type?: string; coordinates?: [number, number] } | null;
   properties?: {
@@ -41,7 +57,10 @@ interface StadiaFeature {
     coarse_location?: string;
     formatted_address_line?: string;
     address_components?: { number?: string; street?: string; postal_code?: string };
-    context?: { whosonfirst?: { locality?: { name?: string } } };
+    context?: {
+      whosonfirst?: { locality?: { name?: string }; neighbourhood?: { name?: string } };
+    };
+    addendum?: StadiaAddendum | null;
     sources?: { source?: string; source_id?: string }[];
   };
 }
@@ -105,6 +124,45 @@ function toCandidate(feature: StadiaFeature): GeocoderCandidate | undefined {
   };
 }
 
+const WHEELCHAIR_VALUES = new Set(["yes", "limited", "no"]);
+
+/** Contact facts and hours, under the same rules as the OSM lookup: https websites only. */
+function factsOf(addendum: StadiaAddendum | null | undefined): Partial<GeocoderCandidate> {
+  const osm = addendum?.osm;
+  const website = [osm?.website, addendum?.foursquare?.website].find((url) =>
+    url?.startsWith("https://"),
+  );
+  const phone = osm?.phone ?? addendum?.foursquare?.tel;
+  return {
+    ...(website ? { website } : {}),
+    ...(phone ? { phone } : {}),
+    ...(osm?.opening_hours ? { openingHours: osm.opening_hours } : {}),
+    ...(osm?.wheelchair && WHEELCHAIR_VALUES.has(osm.wheelchair)
+      ? { wheelchair: osm.wheelchair }
+      : {}),
+  };
+}
+
+function toDetails(feature: StadiaFeature): PlaceDetails | undefined {
+  const candidate = toCandidate(feature);
+  if (!candidate) return undefined;
+  const props = feature.properties;
+  const area = props?.context?.whosonfirst;
+  const street = [props?.address_components?.number, props?.address_components?.street]
+    .filter(Boolean)
+    .join(" ");
+  const parts = [street, area?.neighbourhood?.name, area?.locality?.name].filter(
+    // A street or a town is its own row: never repeat the name under itself.
+    (part, index, all) => part && part !== candidate.name && all.indexOf(part) === index,
+  );
+  // Without a street or neighbourhood the coarse line ("Lisboa, Portugal") says more.
+  const where = street || area?.neighbourhood?.name ? parts.join(", ") : props?.coarse_location;
+  return {
+    candidate: { ...candidate, ...factsOf(props?.addendum) },
+    ...(where ? { where } : {}),
+  };
+}
+
 /** Place-shaped layers only — no country or region rows in an add-a-place field. */
 const LAYERS = "poi,address,street,locality";
 /** Venues alone (Stadia's `poi`, its v1 `venue`). */
@@ -134,7 +192,20 @@ export class StadiaGeocoder {
   /** The full record behind one suggestion; undefined when it no longer exists. */
   async resolve(id: string, opts?: CallOptions): Promise<GeocoderCandidate | undefined> {
     const features = await this.get("place_details", { ids: id }, opts);
-    return features.map(toCandidate).find((candidate) => candidate !== undefined);
+    return features.map(toDetails).find((details) => details !== undefined)?.candidate;
+  }
+
+  /** The full records behind several suggestions, in one call, by suggestion id. */
+  async details(ids: readonly string[], opts?: CallOptions): Promise<Map<string, PlaceDetails>> {
+    if (ids.length === 0) return new Map();
+    const features = await this.get("place_details", { ids: ids.join(",") }, opts);
+    return new Map(
+      features.flatMap((feature) => {
+        const gid = feature.properties?.gid;
+        const details = toDetails(feature);
+        return gid && details ? [[gid, details] as const] : [];
+      }),
+    );
   }
 
   /** Full records in one call, for callers that need every result's position. */

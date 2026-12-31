@@ -13,6 +13,7 @@ function stadiaPlace(
     coarse_location: string;
     address_components?: { number?: string; street?: string; postal_code?: string };
     formatted_address_line?: string;
+    addendum?: { osm?: Record<string, string>; foursquare?: Record<string, string> };
     sources: { source: string; source_id: string }[];
   },
 ) {
@@ -36,6 +37,14 @@ export const stadiaCafePlaces = [
     coarse_location: "Lisboa, Portugal",
     address_components: { number: "12", street: "Rua Example", postal_code: "1100-000" },
     formatted_address_line: "Rua Example 12, 1100-000 Lisboa",
+    addendum: {
+      osm: {
+        opening_hours: "Mo-Fr 08:00-18:00; Sa 09:00-14:00",
+        phone: "+351 21 000 0000",
+        website: "https://cafecentral.pt",
+        wheelchair: "limited",
+      },
+    },
     sources: [{ source: "openstreetmap", source_id: "node/101" }],
   }),
   stadiaPlace("openstreetmap:venue:way/201", "Café do Rio", [-9.1421, 38.7107], {

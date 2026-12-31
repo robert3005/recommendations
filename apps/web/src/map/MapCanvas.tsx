@@ -25,7 +25,9 @@ import {
   importItemMarks,
   libraryPins,
   OTHER_LAYER_ID,
+  PREVIEW_PIN_ID,
   type ProjectablePlace,
+  previewPinFeature,
   publishedPins,
   UNGROUPED_MARKER,
 } from "./projectionPins";
@@ -67,6 +69,7 @@ export function MapCanvas() {
   const selectedPlaceId = useSelectionStore((s) => s.selectedPlaceId);
   const focusNonce = useSelectionStore((s) => s.focusNonce);
   const flyTo = useUiStore((s) => s.flyTo);
+  const previewPin = useUiStore((s) => s.previewPin);
   const requestFlyTo = useUiStore((s) => s.requestFlyTo);
   const hiddenListIds = useUiStore((s) => s.hiddenListIds);
   const toggleListVisibility = useUiStore((s) => s.toggleListVisibility);
@@ -173,14 +176,47 @@ export function MapCanvas() {
   const markPins: MarkPinFeature[] =
     projection.kind === "import-item" ? importItemMarks(projection) : [];
 
-  const placePinsRef = useRef(placePins);
-  placePinsRef.current = placePins;
+  // What the canvas draws beyond its projection: the selected place when a
+  // filter, a hidden layer or a post leaves it out (search reaches the whole
+  // library), and the found place whose confirm card is open.
+  const strayPlace =
+    selectedPlaceId &&
+    projection.kind !== "published-doc" &&
+    // Import review keeps the canvas to the row being placed.
+    projection.kind !== "import-item" &&
+    !placePins.some((p) => p.placeId === selectedPlaceId)
+      ? facets?.find((f) => f.place.id === selectedPlaceId)
+      : undefined;
+  const strayMarker = strayPlace
+    ? lists?.find((list) => strayPlace.listIds.includes(list.id))?.marker
+    : undefined;
+  const drawnPins: PlacePinFeature[] = [
+    ...placePins,
+    ...(strayPlace
+      ? [
+          {
+            placeId: strayPlace.place.id,
+            name: strayPlace.place.name,
+            lat: strayPlace.place.lat,
+            lng: strayPlace.place.lng,
+            marker: strayMarker ?? UNGROUPED_MARKER,
+            listCount: 1,
+            dimmed: false,
+          },
+        ]
+      : []),
+    ...(previewPin ? [previewPinFeature(previewPin)] : []),
+  ];
+  const highlightedId = selectedPlaceId ?? (previewPin ? PREVIEW_PIN_ID : null);
+
+  const drawnPinsRef = useRef(drawnPins);
+  drawnPinsRef.current = drawnPins;
 
   // The selection is marked on the map immediately — same grammar in the
   // library and the public viewer (spec/src/map-view.md §Selection).
   const selectionPin = (() => {
-    if (!selectedPlaceId) return null;
-    const pin = placePins.find((p) => p.placeId === selectedPlaceId);
+    if (!highlightedId) return null;
+    const pin = drawnPins.find((p) => p.placeId === highlightedId);
     return pin ? { lat: pin.lat, lng: pin.lng } : null;
   })();
 
@@ -191,7 +227,7 @@ export function MapCanvas() {
     if (focusNonce === appliedFocusRef.current) return;
     appliedFocusRef.current = focusNonce;
     const placeId = useSelectionStore.getState().selectedPlaceId;
-    const pin = placeId ? placePinsRef.current.find((p) => p.placeId === placeId) : undefined;
+    const pin = placeId ? drawnPinsRef.current.find((p) => p.placeId === placeId) : undefined;
     if (pin) requestFlyTo({ lat: pin.lat, lng: pin.lng, zoom: 16 });
   }, [focusNonce, requestFlyTo]);
 
@@ -246,6 +282,8 @@ export function MapCanvas() {
   }, [paneMode]);
 
   const onPinTap = (placeId: string) => {
+    // Not in the library yet: its confirm card is already open.
+    if (placeId === PREVIEW_PIN_ID) return;
     // While a post editor is registered a pin tap inserts a mention at the
     // cursor (spec/src/posts.md §Authoring); otherwise it selects, and the
     // notebook raises the place card or scrolls to the mention.
@@ -271,10 +309,10 @@ export function MapCanvas() {
         basemapLayers={basemap.basemapLayers}
         initialCenter={{ lat: startViewport.lat, lng: startViewport.lng }}
         initialZoom={startViewport.zoom}
-        placePins={placePins}
+        placePins={drawnPins}
         markPins={markPins}
         selectionPin={selectionPin}
-        selectedPlaceId={selectedPlaceId}
+        selectedPlaceId={highlightedId}
         flyTo={flyTo}
         fitTo={fitTo}
         onSelectPlace={onPinTap}

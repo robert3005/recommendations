@@ -106,6 +106,12 @@ export type NewPlaceFacts = {
   amapUrl?: string;
   osmRef?: OsmRef;
   imageUrl?: string; // Wikimedia-hosted only, derived at OSM lookup time
+  // What the search result showed; kept when the place is created.
+  website?: string; // https only
+  phone?: string;
+  openingHours?: string;
+  cuisine?: string;
+  wheelchair?: string;
 };
 
 export type AddSource =
@@ -491,6 +497,11 @@ export class DexieRepository implements LocalRepository {
       ...(facts.amapUrl !== undefined ? { amapUrl: facts.amapUrl } : {}),
       ...(facts.osmRef !== undefined ? { osmRef: facts.osmRef } : {}),
       ...(facts.imageUrl !== undefined ? { imageUrl: facts.imageUrl } : {}),
+      ...(facts.website !== undefined ? { website: facts.website } : {}),
+      ...(facts.phone !== undefined ? { phone: facts.phone } : {}),
+      ...(facts.openingHours !== undefined ? { openingHours: facts.openingHours } : {}),
+      ...(facts.cuisine !== undefined ? { cuisine: facts.cuisine } : {}),
+      ...(facts.wheelchair !== undefined ? { wheelchair: facts.wheelchair } : {}),
       createdAt: now,
       updatedAt: now,
     };

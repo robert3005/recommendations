@@ -33,6 +33,18 @@ export const OTHER_LAYER_ID = "__other";
 /** What a place in no group wears: a quiet neutral, outside the eight accents. */
 export const UNGROUPED_MARKER: ListMarker = { shape: "circle", color: "#77776F" };
 
+/** The found-but-unsaved place's pin, in the colour of import candidates. */
+export const PREVIEW_PIN_ID = "__preview";
+const PREVIEW_MARKER: ListMarker = { shape: "circle", color: "#E43D1F" };
+
+export function previewPinFeature(place: {
+  name: string;
+  lat: number;
+  lng: number;
+}): PlacePinFeature {
+  return { placeId: PREVIEW_PIN_ID, ...place, marker: PREVIEW_MARKER, listCount: 1, dimmed: false };
+}
+
 /** The pin a published post document's places wear (no list marker travels with a post). */
 export const DEFAULT_PUBLISHED_MARKER: ListMarker = {
   shape: MARKER_SHAPES[0] as ListMarker["shape"],
