@@ -15,6 +15,21 @@ That builds the app and publishes it. It needs a Cloudflare login on the
 machine (`pnpm exec wrangler login`, once). To build without publishing:
 `pnpm run deploy --build-only`.
 
+## HTTPS
+
+Plain HTTP is redirected by Cloudflare, not by code: the `psst.place` zone
+needs **SSL/TLS → Edge Certificates → Always Use HTTPS** turned on. It covers
+`psst.place`, `api.psst.place` and `tiles.psst.place`. The static-assets Worker
+would otherwise serve the app over HTTP. To check:
+
+```sh
+for h in psst.place api.psst.place tiles.psst.place; do
+  curl -sI "http://$h/" | grep -iE '^(HTTP|location)'
+done
+```
+
+Expect `301` and an `https://` location from each.
+
 ## Settings
 
 | File | In git | Holds |
