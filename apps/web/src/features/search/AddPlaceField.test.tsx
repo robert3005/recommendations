@@ -5,7 +5,7 @@
  * short link, which the share service expands to its full URL first.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RepoProvider } from "../../data/RepoContext";
@@ -28,6 +28,8 @@ function renderField() {
     listLists: vi.fn().mockResolvedValue([]),
     listPlaceViews: vi.fn().mockResolvedValue([]),
     addToList: vi.fn(),
+    savePlace: vi.fn(),
+    updatePlacePersonal: vi.fn().mockResolvedValue(undefined),
     createList: vi.fn(),
     updatePlaceFacts: vi.fn().mockResolvedValue(undefined),
   };
@@ -64,8 +66,79 @@ describe("pasting map links", () => {
     expect(expandShortLink).toHaveBeenCalledWith("https://maps.app.goo.gl/AbCdEf123");
     expect(card.textContent).toContain("51.52163");
     expect(screen.getByTestId("confirm-name")).toHaveValue("Colonna & Small's");
-    expect(geocoder.suggest).not.toHaveBeenCalled();
+    expect(geocoder.search).not.toHaveBeenCalled();
     expect(geocoder.lookup).not.toHaveBeenCalled();
+  });
+
+  const PHONE_LINK =
+    "https://maps.google.com/?q=Dishoom,+12+Upper+St+Martin's+Ln,+London+WC2H+9FB&ftid=0x1:0x2";
+  const paste = async (text: string) => {
+    await userEvent.click(screen.getByRole("combobox", { name: "Add a place" }));
+    await userEvent.paste(text);
+  };
+
+  it("finds the venue behind a phone share link that carries no position", async () => {
+    geocoder.search.mockResolvedValue([
+      {
+        name: "Dishoom",
+        lat: 51.5124,
+        lng: -0.1268,
+        address: "12 Upper St Martin's Lane, London WC2H 9FB",
+        phone: "+44 20 7420 9320",
+      },
+    ]);
+    renderField();
+    await paste(PHONE_LINK);
+    expect(await screen.findByTestId("confirm-name")).toHaveValue("Dishoom");
+    expect(screen.getByTestId("add-place-confirm").textContent).toContain("+44 20 7420 9320");
+    expect(screen.queryByTestId("confirm-guess")).toBeNull();
+  });
+
+  it("falls back to the address, with a pin the map can move", async () => {
+    geocoder.search.mockResolvedValue([
+      {
+        name: "12 Upper St Martin's Lane",
+        lat: 51.5124,
+        lng: -0.1268,
+        address: "12 Upper St Martin's Lane, London WC2H 9FB",
+      },
+    ]);
+    renderField();
+    await paste(PHONE_LINK);
+    expect(await screen.findByTestId("confirm-name")).toHaveValue("Dishoom");
+    expect(screen.getByTestId("confirm-guess").textContent).toContain("Placed by its address");
+    const pin = useUiStore.getState().previewPin;
+    expect(pin?.movable).toBe(true);
+    act(() =>
+      useUiStore.getState().setPreviewPin({ name: "Dishoom", movable: true, lat: 1, lng: 2 }),
+    );
+    expect(screen.getByTestId("add-place-confirm").textContent).toContain("at 1.00000, 2.00000");
+  });
+
+  it("fills a pasted place's facts only from the same venue at the same spot", async () => {
+    geocoder.suggest.mockResolvedValue([
+      { id: "far", name: "Time Out Market", distanceKm: 5 },
+      { id: "hq", name: "Market HQ", distanceKm: 0.02 },
+      { id: "here", name: "Time Out Market Lisboa", distanceKm: 0.02 },
+    ]);
+    geocoder.resolve.mockResolvedValue({
+      name: "Time Out Market Lisboa",
+      lat: 38.7,
+      lng: -9.1,
+      address: "Avenida 24 de Julho, Lisboa",
+    });
+    renderField();
+    await paste("https://www.google.com/maps/place/Time+Out+Market/data=!3d38.7069!4d-9.1459");
+    expect((await screen.findByTestId("confirm-where")).textContent).toContain("24 de Julho");
+    expect(geocoder.resolve).toHaveBeenCalledExactlyOnceWith("here");
+    expect(screen.getByTestId("confirm-name")).toHaveValue("Time Out Market");
+  });
+
+  it("says so when a link is not a map link, and never searches for it", async () => {
+    renderField();
+    await paste("https://example.com/a-restaurant");
+    expect(screen.getByTestId("link-notice").textContent).toContain("not a map link");
+    expect(geocoder.suggest).not.toHaveBeenCalled();
   });
 
   it("takes the whole text Amap's share sheet copies and opens the confirm card", async () => {
@@ -276,6 +349,56 @@ describe("typing to search", () => {
     const labels = await screen.findAllByTestId("suggestion-distance");
     expect(labels.map((l) => l.textContent)).toEqual(["1.4 km", "13 km"]);
     expect(screen.getByTestId("search-section-geo").textContent).toContain("From map centre");
+  });
+
+  it("goes back to the same results from a wrong pick", async () => {
+    geocoder.suggest.mockResolvedValue([SUGGESTION]);
+    geocoder.resolve.mockResolvedValue(RESOLVED);
+    renderField();
+    await userEvent.type(screen.getByRole("combobox", { name: "Add a place" }), "estrela");
+    await userEvent.click(await screen.findByRole("option", { name: /Jardim da Estrela/ }));
+    await userEvent.click(await screen.findByTestId("back-to-results"));
+    expect(screen.queryByTestId("add-place-confirm")).toBeNull();
+    expect(screen.getByRole("option", { name: /Jardim da Estrela/ })).toBeInTheDocument();
+    expect(useUiStore.getState().previewPin).toBeNull();
+  });
+
+  it("shows results again when the user types over an open card", async () => {
+    geocoder.suggest.mockResolvedValue([SUGGESTION]);
+    geocoder.resolve.mockResolvedValue(RESOLVED);
+    renderField();
+    const field = screen.getByRole("combobox", { name: "Add a place" });
+    await userEvent.type(field, "estrela");
+    await userEvent.click(await screen.findByRole("option", { name: /Jardim da Estrela/ }));
+    await screen.findByTestId("add-place-confirm");
+    await userEvent.type(field, " x");
+    expect(screen.queryByTestId("add-place-confirm")).toBeNull();
+    expect(await screen.findByTestId("search-panel")).toBeInTheDocument();
+  });
+
+  it("adds a place no map knows by hand, saved as want to go in one press", async () => {
+    geocoder.suggest.mockResolvedValue([]);
+    const repo = renderField();
+    repo.savePlace.mockImplementation(async (facts) => ({
+      status: "saved",
+      place: { id: "p1", ...facts },
+    }));
+    await userEvent.type(screen.getByRole("combobox", { name: "Add a place" }), "Ana's");
+    await userEvent.click(await screen.findByTestId("add-by-hand"));
+    expect(screen.getByTestId("confirm-name")).toHaveValue("Ana's");
+    act(() =>
+      useUiStore.getState().setPreviewPin({ name: "Ana's", movable: true, lat: 3, lng: 4 }),
+    );
+    await userEvent.click(screen.getByTestId("save-want"));
+    expect(repo.savePlace.mock.calls[0]?.[0]).toMatchObject({
+      name: "Ana's",
+      lat: 3,
+      lng: 4,
+      origin: "manual",
+    });
+    await waitFor(() =>
+      expect(repo.updatePlacePersonal).toHaveBeenCalledWith("p1", { status: "want" }),
+    );
   });
 
   it("offers retry when the picked place's record cannot be fetched", async () => {

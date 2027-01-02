@@ -233,3 +233,12 @@ button,
     var(--shadow-lift),
     0 0 0 1px var(--map-control-ring, var(--color-hairline));
 }
+
+/* iOS Safari zooms the whole page into any field set smaller than 16px. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+}

@@ -206,7 +206,9 @@ export function MapCanvas() {
           },
         ]
       : []),
-    ...(previewPin ? [previewPinFeature(previewPin)] : []),
+    ...(previewPin
+      ? [previewPinFeature({ name: previewPin.name, lat: previewPin.lat, lng: previewPin.lng })]
+      : []),
   ];
   const highlightedId = selectedPlaceId ?? (previewPin ? PREVIEW_PIN_ID : null);
 
@@ -327,7 +329,10 @@ export function MapCanvas() {
           // (spec/src/map-view.md §Import review).
           projection.kind === "import-item"
             ? (pos) => importItemHandler?.({ kind: "map-click", lat: pos.lat, lng: pos.lng })
-            : undefined
+            : // A place being added by hand goes where the map is tapped.
+              previewPin?.movable
+              ? (pos) => useUiStore.getState().setPreviewPin({ ...previewPin, ...pos })
+              : undefined
         }
         onViewportChange={(view) => {
           // Search biases toward what the map is showing.

@@ -14,18 +14,30 @@
  * confirm card all open as a floating panel below the header — nothing here
  * may grow the header row.
  *
- * Two pastes make a network call: an OSM element URL (the geocoder's exact
+ * A place no map lists is added by hand: named here, pinned by a tap on the map.
+ *
+ * Some pastes make network calls: a phone share link that carries only a name
+ * and an address is located by them, and any pasted place looks for its own
+ * address and hours (./linkedPlace.ts). Two more: an OSM element URL (the geocoder's exact
  * `lookup` fetches that element's facts) and a short link (the expansion
  * above). Offline both fail politely — nothing queues; the user retries
  * online (spec/src/interop.md).
  */
-import type { GeocoderCandidate, OsmRef, Place, PlaceFacets } from "@psst/domain";
-import { matchesFilter, osmRefKey, parsePastedLink, placeKindLine } from "@psst/domain";
+import type { GeocoderCandidate, OsmRef, Place, PlaceFacets, PlaceStatus } from "@psst/domain";
+import {
+  amapPoiId,
+  googleFeatureId,
+  matchesFilter,
+  osmRefKey,
+  parsePastedLink,
+  placeKindLine,
+} from "@psst/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
+import { nameProximityCandidate } from "../../data/decisions";
 import { useLists } from "../../data/hooks";
 import { useRepo } from "../../data/RepoContext";
-import type { NewPlaceFacts } from "../../data/repo";
+import type { NewPlaceFacts, PlaceFactsPatch } from "../../data/repo";
 import { useOnline } from "../../lib/useOnline";
 import { geocoder, type PlaceSuggestion } from "../../providers";
 import { useLibraryStore } from "../../state/library";
@@ -38,6 +50,7 @@ import { OwnTag } from "../library/TagChip";
 import { AddToList } from "../place/AddToList";
 import { enrichPlace } from "../place/enrichment";
 import { PlaceFacts } from "../place/PlaceFacts";
+import { findLinkedFacts, locateLinked } from "./linkedPlace";
 import { expandShortLink } from "./resolveLink";
 
 type Pending =
@@ -48,7 +61,24 @@ type Pending =
   | { mode: "expand-error"; url: string }
   | { mode: "resolve"; suggestion: PlaceSuggestion }
   | { mode: "resolve-error"; suggestion: PlaceSuggestion }
-  | { mode: "confirm"; facts: Omit<NewPlaceFacts, "name">; suggestedName?: string };
+  | { mode: "locate"; link: LinkedPlace }
+  | { mode: "locate-error"; link: LinkedPlace }
+  | {
+      mode: "confirm";
+      facts: Omit<NewPlaceFacts, "name">;
+      suggestedName?: string;
+      /** The position is a guess, by address or by hand: the map moves the pin. */
+      guess?: "address" | "manual";
+      /** Picked from the results, which are one press back. */
+      fromResults?: boolean;
+    };
+
+/** A pasted link that names its place but not its position. */
+interface LinkedPlace {
+  name: string;
+  address?: string;
+  source: Pick<NewPlaceFacts, "origin" | "googleUrl" | "appleUrl" | "amapUrl">;
+}
 
 /** The facts a found place carries into the library, beyond name and position. */
 const FACT_KEYS = [
@@ -78,6 +108,25 @@ function distanceLabel(km: number | undefined): string | undefined {
   return `${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString("en")} km`;
 }
 
+/** The saved place these facts would duplicate; `sure` when an id says so, not just name and spot. */
+function alreadySaved(
+  facts: NewPlaceFacts,
+  places: readonly Place[],
+): { place: Place; sure: boolean } | undefined {
+  const google = facts.googleUrl && googleFeatureId(facts.googleUrl);
+  const amap = facts.amapUrl && amapPoiId(facts.amapUrl);
+  const osm = facts.osmRef && osmRefKey(facts.osmRef);
+  const same = places.find(
+    (p) =>
+      (google && p.googleUrl && googleFeatureId(p.googleUrl) === google) ||
+      (amap && p.amapUrl && amapPoiId(p.amapUrl) === amap) ||
+      (osm && p.osmRef && osmRefKey(p.osmRef) === osm),
+  );
+  if (same) return { place: same, sure: true };
+  const near = nameProximityCandidate(facts, places);
+  return near && { place: near, sure: false };
+}
+
 const osmElementKey = (ref: OsmRef) => ["osm-element", osmRefKey(ref)];
 
 function useDebounced<T>(value: T, delayMs: number): T {
@@ -102,6 +151,11 @@ const LIBRARY_LIMIT = 5;
 /** Floats below the whole top bar, not just the field, so it is wide enough to read on a phone. */
 const PANEL =
   "absolute top-full right-2 left-2 z-30 mt-1 rounded-crisp border border-hairline bg-panel shadow-lift";
+
+const SAVE =
+  "rounded-pill border border-ink bg-ink px-3.5 py-1.5 text-sm font-medium text-paper disabled:opacity-40";
+const SAVE_AS =
+  "rounded-pill border border-hairline px-3 py-1.5 text-sm font-medium text-ink hover:bg-hover disabled:opacity-40";
 
 type Option =
   | { kind: "library"; facets: PlaceFacets }
@@ -129,10 +183,15 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   const listboxId = useId();
   const fieldRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  /** The list choices open at the card's end: scroll them into a phone's short card. */
+  const listRef = useRef<HTMLDivElement>(null);
+  /** The list choices open below their field: bring the field to the top of a phone's short card. */
   const revealListChoices = () => {
     requestAnimationFrame(() => {
-      if (cardRef.current) cardRef.current.scrollTop = cardRef.current.scrollHeight;
+      const card = cardRef.current;
+      const field = listRef.current;
+      if (card && field) {
+        card.scrollTop += field.getBoundingClientRect().top - card.getBoundingClientRect().top;
+      }
     });
   };
   /** Counts paste/pick fetches so a late answer never lands on a newer state. */
@@ -241,16 +300,85 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     }
   };
 
-  const confirmFacts = (facts: Omit<NewPlaceFacts, "name">, suggestedName?: string) => {
-    setPending({ mode: "confirm", facts, ...(suggestedName ? { suggestedName } : {}) });
+  const confirmFacts = (
+    facts: Omit<NewPlaceFacts, "name">,
+    suggestedName?: string,
+    how: { guess?: "address" | "manual"; fromResults?: boolean } = {},
+  ) => {
+    setPending({ mode: "confirm", facts, ...(suggestedName ? { suggestedName } : {}), ...how });
     setName(suggestedName ?? "");
     // Show where it is: mark it, bring it to the middle of the map, and on a
     // phone lower a sheet that hides the map.
     clearSelection();
-    setPreviewPin({ name: suggestedName ?? "", lat: facts.lat, lng: facts.lng });
-    requestFlyTo({ lat: facts.lat, lng: facts.lng, zoom: 16 });
+    setPreviewPin({
+      name: suggestedName ?? "",
+      lat: facts.lat,
+      lng: facts.lng,
+      ...(how.guess ? { movable: true } : {}),
+    });
+    // By hand the user is still looking for the spot: stay wide enough to find it.
+    requestFlyTo({ lat: facts.lat, lng: facts.lng, zoom: how.guess === "manual" ? 14 : 16 });
     const pane = usePaneStore.getState();
     if (paneCovered(pane)) pane.collapse();
+  };
+
+  /** Not on any map we can search: the user names it and taps where it is. */
+  const addByHand = (
+    suggestedName: string,
+    known: Partial<Omit<NewPlaceFacts, "name">> = {},
+    fromResults = false,
+  ) => {
+    asyncRun.current++;
+    setOpen(false);
+    setActiveIndex(-1);
+    const centre = useUiStore.getState().mapCenter ?? bias ?? { lat: 0, lng: 0 };
+    confirmFacts({ origin: "manual", ...known, lat: centre.lat, lng: centre.lng }, suggestedName, {
+      guess: "manual",
+      fromResults,
+    });
+  };
+
+  /**
+   * The phone apps' share links carry a name and an address but no position:
+   * find the place by both, settle for its address, and failing that let the
+   * user point at it.
+   */
+  const locateLink = async (link: LinkedPlace) => {
+    const { name, address, source } = link;
+    if (!address) {
+      // A bare name is a search like any other.
+      setPending(undefined);
+      setQuery(name);
+      setOpen(true);
+      return;
+    }
+    const run = ++asyncRun.current;
+    setPending({ mode: "locate", link });
+    let found: Awaited<ReturnType<typeof locateLinked>>;
+    try {
+      found = await locateLinked(geocoder, { name, address });
+    } catch {
+      if (run === asyncRun.current) setPending({ mode: "locate-error", link });
+      return;
+    }
+    if (run !== asyncRun.current) return;
+    if (!found) {
+      addByHand(name, { ...source, address });
+      return;
+    }
+    const { candidate, exact } = found;
+    confirmFacts(
+      {
+        lat: candidate.lat,
+        lng: candidate.lng,
+        address,
+        ...(exact ? foundFacts(candidate) : {}),
+        ...source,
+        ...(exact && candidate.osmRef ? { osmRef: candidate.osmRef } : {}),
+      },
+      name,
+      exact ? {} : { guess: "address" },
+    );
   };
 
   /** The one paste-time network call: exact facts for a pasted OSM element. */
@@ -305,7 +433,14 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
   /** Returns true when the input was taken as a map link. */
   const takeLink = (raw: string): boolean => {
     const parsed = parsePastedLink(raw);
-    if (!parsed) return false;
+    if (!parsed) {
+      if (!/^https?:\/\/\S+$/i.test(raw.trim())) return false;
+      setPending({
+        mode: "notice",
+        text: "This is not a map link Psst can read. Search for the place by its name instead.",
+      });
+      return true;
+    }
     if (parsed.kind === "short-link") {
       void expandLink(parsed.url);
       return true;
@@ -314,26 +449,39 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
       void lookupOsm(parsed.ref);
       return true;
     }
-    if (parsed.kind === "apple") {
-      confirmFacts(
-        {
-          lat: parsed.lat,
-          lng: parsed.lng,
-          origin: "apple-link",
-          appleUrl: parsed.url,
-        },
-        parsed.name,
-      );
-      return true;
-    }
-    // Google and Amap: the URL string itself must carry the coordinates.
     if (parsed.lat === undefined || parsed.lng === undefined) {
+      if (parsed.name) {
+        void locateLink({
+          name: parsed.name,
+          ...(parsed.address ? { address: parsed.address } : {}),
+          source:
+            parsed.kind === "google"
+              ? { origin: "google-link", googleUrl: parsed.url }
+              : parsed.kind === "apple"
+                ? { origin: "apple-link", appleUrl: parsed.url }
+                : { origin: "amap-link", amapUrl: parsed.url },
+        });
+        return true;
+      }
       setPending({
         mode: "notice",
         text:
           "This link does not carry a location. Open it in the map app, make sure a specific " +
           "place is selected, then copy the URL again.",
       });
+      return true;
+    }
+    if (parsed.kind === "apple") {
+      confirmFacts(
+        {
+          lat: parsed.lat,
+          lng: parsed.lng,
+          ...(parsed.address ? { address: parsed.address } : {}),
+          origin: "apple-link",
+          appleUrl: parsed.url,
+        },
+        parsed.name,
+      );
       return true;
     }
     if (parsed.kind === "amap") {
@@ -393,13 +541,35 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
         ...(candidate.osmRef ? { osmRef: candidate.osmRef } : {}),
       },
       candidate.name,
+      { fromResults: true },
     );
   };
 
+  // A pasted link knows a name and a spot, nothing more: the same place in the
+  // geocoder adds the address, hours and contacts a picked result has.
+  const confirmFactsBase = pending?.mode === "confirm" ? pending.facts : undefined;
+  const linkedName = pending?.mode === "confirm" ? pending.suggestedName : undefined;
+  const fromLink =
+    linkedName !== undefined &&
+    pending?.mode === "confirm" &&
+    !pending.guess &&
+    !pending.facts.osmRef &&
+    pending.facts.origin.endsWith("-link");
+  const linkedQuery = {
+    queryKey: ["linked-facts", linkedName, confirmFactsBase?.lat, confirmFactsBase?.lng],
+    queryFn: async () =>
+      (confirmFactsBase &&
+        linkedName &&
+        (await findLinkedFacts(geocoder, { name: linkedName, ...confirmFactsBase }))) ||
+      null,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  };
+  const linked = useQuery({ ...linkedQuery, enabled: online && fromLink });
+
   // The element's own tags add the cuisine and photo search does not carry.
   // Best effort: the card is complete enough to save without them.
-  const confirmFactsBase = pending?.mode === "confirm" ? pending.facts : undefined;
-  const confirmRef = confirmFactsBase?.osmRef;
+  const confirmRef = confirmFactsBase?.osmRef ?? (fromLink ? linked.data?.osmRef : undefined);
   const elementQuery = useQuery({
     queryKey: confirmRef ? osmElementKey(confirmRef) : ["osm-element"],
     queryFn: async () => (confirmRef && (await geocoder.lookup(confirmRef))) ?? null,
@@ -407,9 +577,24 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
+  const previewPin = useUiStore((s) => s.previewPin);
+  const guess = pending?.mode === "confirm" ? pending.guess : undefined;
   const confirmed = confirmFactsBase
-    ? { ...confirmFactsBase, ...foundFacts(confirmFactsBase, elementQuery.data) }
+    ? {
+        ...confirmFactsBase,
+        ...foundFacts(confirmFactsBase, fromLink ? linked.data : undefined, elementQuery.data),
+        ...(confirmRef ? { osmRef: confirmRef } : {}),
+        // The pin is where the user last put it.
+        ...(guess && previewPin ? { lat: previewPin.lat, lng: previewPin.lng } : {}),
+      }
     : undefined;
+  const existing = confirmed
+    ? alreadySaved(
+        { ...confirmed, name: name.trim() },
+        (library ?? []).map((f) => f.place),
+      )
+    : undefined;
+
   /** Post-add enrichment reads the element the card already fetched. */
   const enrich = (place: Place) =>
     enrichPlace(
@@ -436,19 +621,92 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
     setActiveIndex(-1);
   };
 
+  /** Put the card away and show the results it was picked from. */
+  const backToResults = () => {
+    asyncRun.current++;
+    setPreviewPin(null);
+    setPending(undefined);
+    setOpen(true);
+  };
+
+  /** Saved before the geocoder answered: what it finds still lands on the place. */
+  const fillFromLink = async (place: Place) => {
+    try {
+      const facts = await queryClient.fetchQuery(linkedQuery);
+      if (!facts) return;
+      const patch: PlaceFactsPatch = {};
+      for (const [key, value] of Object.entries(foundFacts(facts))) {
+        if (place[key as keyof FoundFacts] === undefined) patch[key as keyof FoundFacts] = value;
+      }
+      if (Object.keys(patch).length > 0) await repo.updatePlaceFacts(place.id, patch);
+    } catch {
+      // Best effort, like all enrichment.
+    }
+  };
+  const fillIn = (place: Place) => {
+    if (fromLink && !linked.data) void fillFromLink(place);
+    void enrich(place);
+  };
+
   /** Save to the library on no list — the one-press path. */
-  const saveWithoutList = async (facts: NewPlaceFacts) => {
+  const saveWithoutList = async (
+    facts: NewPlaceFacts,
+    opts: { status?: PlaceStatus; forceNew?: boolean } = {},
+  ) => {
     setSaving(true);
     try {
-      const result = await repo.savePlace(facts);
+      const result = await repo.savePlace(facts, opts.forceNew ? { forceNew: true } : undefined);
       // Already in the library (exactly, or by name and position): open that
       // place rather than minting a second copy.
       const place = result.status === "name-proximity-conflict" ? result.existing : result.place;
-      if (result.status === "saved") void enrich(place);
+      if (result.status === "saved") {
+        if (opts.status) await repo.updatePlacePersonal(place.id, { status: opts.status });
+        fillIn(place);
+      }
       reset();
       focusPlace(place.id);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const takeText = (next: string) => {
+    // A URL is never a geocoder query: hand it to the link flow instead.
+    asyncRun.current++;
+    if (takeLink(next)) {
+      // A link that only names its place has put the name in the field.
+      const parsed = parsePastedLink(next);
+      const searchesByName =
+        parsed !== undefined &&
+        "name" in parsed &&
+        parsed.name !== undefined &&
+        parsed.lat === undefined &&
+        parsed.address === undefined;
+      if (searchesByName) return;
+      setQuery("");
+      setOpen(false);
+      setActiveIndex(-1);
+      return;
+    }
+    // Typing again means looking for something else: the card makes way.
+    if (pending) {
+      setPending(undefined);
+      setPreviewPin(null);
+    }
+    setQuery(next);
+    setOpen(true);
+    setActiveIndex(-1);
+  };
+
+  // A phone has no paste key: one press reads the link copied in the map app.
+  const phone = usePaneStore((state) => state.mode === "mobile");
+  const canPaste = phone && typeof navigator.clipboard?.readText === "function";
+  const pasteCopied = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (text) takeText(text);
+    } catch {
+      // Declined: the field is still there to paste into.
     }
   };
 
@@ -486,25 +744,29 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
         aria-controls={listboxId}
         aria-autocomplete="list"
         aria-label="Add a place"
-        placeholder="Search or paste a link"
+        placeholder={phone ? "Search or paste" : "Search or paste a link"}
         value={query}
-        onChange={(e) => {
-          const next = e.target.value;
-          // A URL is never a geocoder query: hand it to the link flow instead.
-          if (takeLink(next)) {
-            setQuery("");
-            setOpen(false);
-            setActiveIndex(-1);
-            return;
-          }
-          setQuery(next);
-          setOpen(true);
-          setActiveIndex(-1);
-        }}
+        onChange={(e) => takeText(e.target.value)}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         className="w-full rounded-pill border border-hairline bg-paper px-3 py-1.5 text-sm text-ink focus:border-ink focus:outline-none"
       />
+
+      {open && typed === "" && pending === undefined && canPaste ? (
+        <div className={PANEL}>
+          <button
+            type="button"
+            onClick={() => void pasteCopied()}
+            className="block w-full px-3 py-3 text-left text-sm font-medium text-ink"
+            data-testid="paste-link"
+          >
+            Paste a copied link
+            <span className="block text-xs font-normal text-ink/60">
+              From Google Maps, Apple Maps or Amap
+            </span>
+          </button>
+        </div>
+      ) : null}
 
       {open && typed.length >= 2 && pending === undefined ? (
         <div className={`${PANEL} max-h-[70vh] overflow-y-auto`} data-testid="search-panel">
@@ -642,6 +904,19 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
               )}
             </output>
           ) : null}
+          {!online || (debouncedQuery === typed && !searchQuery.isFetching) ? (
+            <button
+              type="button"
+              onClick={() => addByHand(typed, {}, true)}
+              className="block w-full border-t border-hairline px-3 py-2.5 text-left text-sm font-medium text-ink hover:bg-hover"
+              data-testid="add-by-hand"
+            >
+              Add “{typed}” yourself
+              <span className="block text-xs font-normal text-ink/60">
+                Not listed? Mark the spot on the map.
+              </span>
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -720,6 +995,30 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
         </output>
       ) : null}
 
+      {pending?.mode === "locate" ? (
+        <output className={`${PANEL} block p-3 text-sm text-ink/60`} data-testid="link-locating">
+          Finding {pending.link.name}…
+        </output>
+      ) : null}
+
+      {pending?.mode === "locate-error" ? (
+        <output className={`${PANEL} block p-2 text-xs text-ink`} data-testid="link-locate-error">
+          Could not look up {pending.link.name}. Try again when you are online.
+          <span className="ml-2 inline-flex gap-2">
+            <button
+              type="button"
+              onClick={() => void locateLink(pending.link)}
+              className="font-medium underline"
+            >
+              Retry
+            </button>
+            <button type="button" onClick={reset} className="underline">
+              Cancel
+            </button>
+          </span>
+        </output>
+      ) : null}
+
       {pending?.mode === "resolve" ? (
         <output
           className={`${PANEL} block p-2 text-xs text-ink/60`}
@@ -755,27 +1054,39 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
           data-testid="add-place-confirm"
           ref={cardRef}
         >
-          <div className="flex items-start justify-between gap-2">
-            <label className="block min-w-0 flex-1 text-xs font-medium text-ink">
-              Name
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={pending.suggestedName ? "Confirm or override" : "Name this place"}
-                className="mt-1 w-full rounded-pill border border-hairline bg-paper px-2 py-1.5 text-sm text-ink"
-                data-testid="confirm-name"
-              />
-            </label>
+          <div className="-mt-1 flex items-center justify-between gap-2">
+            {pending.fromResults && typed !== "" ? (
+              <button
+                type="button"
+                onClick={backToResults}
+                className="py-1 text-xs font-medium text-ink underline"
+                data-testid="back-to-results"
+              >
+                ‹ Back to results
+              </button>
+            ) : (
+              <span className="py-1 text-xs font-medium text-ink/60">
+                {existing ? "Saved place" : "New place"}
+              </span>
+            )}
             <button
               type="button"
               onClick={reset}
               aria-label="Cancel"
-              className="rounded-pill p-1 text-ink/60 hover:bg-hover"
+              className="-mr-1 flex size-8 items-center justify-center rounded-pill text-ink/60 hover:bg-hover"
             >
               ✕
             </button>
           </div>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-label="Name"
+            placeholder="Name this place"
+            className="w-full rounded-pill border border-hairline bg-paper px-3 py-1.5 text-sm font-medium text-ink"
+            data-testid="confirm-name"
+          />
           {confirmed.cuisine ? (
             <p className="mt-1 text-xs text-ink/70" data-testid="confirm-kind">
               {placeKindLine(confirmed)}
@@ -786,31 +1097,89 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
               {confirmed.address}
             </p>
           ) : null}
-          <PlaceFacts
-            website={confirmed.website}
-            phone={confirmed.phone}
-            openingHours={confirmed.openingHours}
-            wheelchair={confirmed.wheelchair}
-          />
-          <p className="mt-1 font-mono text-[11px] text-ink/60">
-            at {pending.facts.lat.toFixed(5)}, {pending.facts.lng.toFixed(5)}
-          </p>
+          {guess ? (
+            <p className="mt-1 text-xs font-medium text-ink" data-testid="confirm-guess">
+              {guess === "address"
+                ? "Placed by its address. Tap the map to move the pin."
+                : "Tap the right spot on the map to move the pin."}
+            </p>
+          ) : null}
+          {/* Saving comes before the facts: on a phone it must never need a scroll. */}
           {name.trim() === "" ? (
             <p className="mt-1 text-xs text-ink/60">Give the place a name to add it.</p>
           ) : (
             <>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void saveWithoutList({ ...confirmed, name: name.trim() })}
-                className="mt-2 rounded-pill bg-ink px-3.5 py-1.5 text-sm font-medium text-paper disabled:opacity-40"
-                data-testid="save-place"
-              >
-                Save place
-              </button>
-              <p className="mt-2 text-xs text-ink/60">Or put it straight on a list:</p>
+              {existing ? (
+                <p className="mt-2 text-xs text-ink" data-testid="confirm-existing">
+                  {existing.sure
+                    ? "Already in your places."
+                    : `You already saved a “${existing.place.name}” here.`}
+                </p>
+              ) : null}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void saveWithoutList({ ...confirmed, name: name.trim() })}
+                  className={SAVE}
+                  data-testid="save-place"
+                >
+                  {existing ? "Open it" : "Save place"}
+                </button>
+                {existing ? (
+                  existing.sure ? null : (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        void saveWithoutList(
+                          { ...confirmed, name: name.trim() },
+                          { forceNew: true },
+                        )
+                      }
+                      className={SAVE_AS}
+                      data-testid="save-as-new"
+                    >
+                      Save as another place
+                    </button>
+                  )
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      aria-label="Save as want to go"
+                      onClick={() =>
+                        void saveWithoutList(
+                          { ...confirmed, name: name.trim() },
+                          { status: "want" },
+                        )
+                      }
+                      className={SAVE_AS}
+                      data-testid="save-want"
+                    >
+                      Want to go
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      aria-label="Save as been"
+                      onClick={() =>
+                        void saveWithoutList(
+                          { ...confirmed, name: name.trim() },
+                          { status: "been" },
+                        )
+                      }
+                      className={SAVE_AS}
+                      data-testid="save-been"
+                    >
+                      Been
+                    </button>
+                  </>
+                )}
+              </div>
               {/* biome-ignore lint/a11y/noStaticElementInteractions: only watches its own field's events bubble, to scroll */}
-              <div onFocus={revealListChoices} onInput={revealListChoices}>
+              <div ref={listRef} onFocus={revealListChoices} onInput={revealListChoices}>
                 <AddToList
                   source={{ kind: "new", facts: { ...confirmed, name: name.trim() } }}
                   lists={lists}
@@ -820,7 +1189,7 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
                     // rules): one shared best-effort pass fills missing facts
                     // from the element's tags and its Wikipedia article. It
                     // skips pins without an osmRef and never blocks the add.
-                    void enrich(place);
+                    fillIn(place);
                     reset();
                     focusPlace(place.id);
                   }}
@@ -828,6 +1197,15 @@ export function AddPlaceField({ bias: biasProp, onShowAll }: AddPlaceFieldProps)
               </div>
             </>
           )}
+          <PlaceFacts
+            website={confirmed.website}
+            phone={confirmed.phone}
+            openingHours={confirmed.openingHours}
+            wheelchair={confirmed.wheelchair}
+          />
+          <p className="mt-1 font-mono text-[11px] text-ink/60">
+            at {confirmed.lat.toFixed(5)}, {confirmed.lng.toFixed(5)}
+          </p>
         </div>
       ) : null}
     </div>

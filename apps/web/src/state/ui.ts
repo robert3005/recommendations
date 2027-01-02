@@ -1,12 +1,20 @@
 /** Ephemeral UI state only — domain truth lives in the repository (spec/src/tech-stack.md). */
 import { create } from "zustand";
 
+export interface PreviewPin {
+  name: string;
+  lat: number;
+  lng: number;
+  /** Its position is a guess: a tap on the map moves it. */
+  movable?: boolean;
+}
+
 interface UiState {
   /** A one-shot camera request with explicit coordinates (place-card flights). */
   flyTo: { lat: number; lng: number; zoom?: number } | null;
   /** A found place that is not saved yet: marked on the canvas while its confirm card is open. */
-  previewPin: { name: string; lat: number; lng: number } | null;
-  setPreviewPin: (pin: { name: string; lat: number; lng: number } | null) => void;
+  previewPin: PreviewPin | null;
+  setPreviewPin: (pin: PreviewPin | null) => void;
   /**
    * The home overlay's layer toggles (spec/src/map-view.md §Layers): every
    * list and saved view shows by default; toggling hides its places. Holds

@@ -34,6 +34,15 @@ not a name.
   full URL the link points at, which is then parsed like any pasted link. Offline or
   failing, the field offers Retry and falls back to asking for the full address-bar URL.
 
+- A link that names its place but carries **no position** — what the Google Maps phone app's
+  share links expand to, `?q=<name>, <address>` — is located with the geocoder's `search` by
+  name and address, under the auto-place rule of the coordinate ladder below. Without a certain
+  match the pin goes to the address and can be moved by tapping the map; without the address
+  either, the user places it. A bare name becomes a search.
+- A link with a name and a position looks for the same venue (matching name, within 100 m) in
+  the geocoder, at the cost of one picked result, and takes its address, hours and contacts.
+  The card never waits for it. Any other URL is refused in words rather than searched for.
+
 Every variant ends in one press of **Save place**, with a list picker offered beside it — a
 list is optional ([data model](./data-model.md) §The library).
 

@@ -86,7 +86,7 @@ function nameExtendsRow(rowName: string, candidate: GeocoderCandidate): boolean 
 }
 
 /** A shared number AND two shared words: the same door, street and town. */
-function addressesAgreeStrongly(a: string | undefined, b: string | undefined): boolean {
+export function addressesAgreeStrongly(a: string | undefined, b: string | undefined): boolean {
   if (!a || !b) return false;
   const numbersB = numberTokens(b);
   const wordsB = new Set(wordTokens(b));

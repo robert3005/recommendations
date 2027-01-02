@@ -14,8 +14,23 @@ import { osmRefKey } from "./entities";
 import { gcj02ToWgs84, googleToWgs84 } from "./gcj02";
 
 export type ParsedLink =
-  | { kind: "google"; lat?: number; lng?: number; name?: string; featureId?: string; url: string }
-  | { kind: "apple"; lat: number; lng: number; name?: string; url: string }
+  | {
+      kind: "google";
+      lat?: number;
+      lng?: number;
+      name?: string;
+      address?: string; // what a phone's share link carries instead of a position
+      featureId?: string;
+      url: string;
+    }
+  | {
+      kind: "apple";
+      lat?: number;
+      lng?: number;
+      name?: string;
+      address?: string;
+      url: string;
+    }
   | {
       kind: "amap";
       lat?: number; // WGS-84, already shifted back from Amap's own datum
@@ -113,6 +128,20 @@ function googleName(pathname: string): string | undefined {
   }
 }
 
+/**
+ * What the phone app's share links expand to: no position, only
+ * `?q=<name>, <address>` beside the listing's feature id. Google writes the
+ * name first; what follows the first comma is the address.
+ */
+function googleQuery(params: URLSearchParams): { name?: string; address?: string } {
+  const query = (params.get("q") ?? params.get("query"))?.trim();
+  if (!query || COORD_PAIR.test(query)) return {};
+  const comma = query.indexOf(",");
+  const name = (comma < 0 ? query : query.slice(0, comma)).trim();
+  const address = comma < 0 ? "" : query.slice(comma + 1).trim();
+  return { ...(name ? { name } : {}), ...(address ? { address } : {}) };
+}
+
 function parseOsm(parsed: URL): ParsedLink {
   const match = parsed.pathname.match(/^\/(node|way|relation)\/(\d+)$/);
   if (!match?.[1] || !match[2]) return undefined;
@@ -120,15 +149,24 @@ function parseOsm(parsed: URL): ParsedLink {
 }
 
 function parseApple(parsed: URL, url: string): ParsedLink {
-  const ll = parsed.searchParams.get("ll") ?? parsed.searchParams.get("sll");
-  const [lat, lng] = (ll ?? "").split(",");
+  const params = parsed.searchParams;
+  // `/place?coordinate=&name=&address=` is what current iPhones share; `ll` and `q` are older.
+  const position = params.get("coordinate") ?? params.get("ll") ?? params.get("sll");
+  const [lat, lng] = (position ?? "").split(",");
   const coords = coordsFrom(lat, lng);
-  if (!coords) return undefined;
   // Apple puts either a search term or a coordinate pair in `q`.
-  const q = parsed.searchParams.get("q")?.trim();
-  const name =
-    q && !COORD_PAIR.test(q) ? q : parsed.searchParams.get("address")?.trim() || undefined;
-  return { kind: "apple", lat: coords.lat, lng: coords.lng, ...(name ? { name } : {}), url };
+  const q = params.get("q")?.trim();
+  const ownName = params.get("name")?.trim() || (q && !COORD_PAIR.test(q) ? q : undefined);
+  const address = params.get("address")?.trim() || undefined;
+  const name = ownName ?? address;
+  if (!coords && !name) return undefined;
+  return {
+    kind: "apple",
+    ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+    ...(name ? { name } : {}),
+    ...(ownName && address ? { address } : {}),
+    url,
+  };
 }
 
 /** Split Amap's comma-packed parameter; the last field keeps any commas of its own. */
@@ -209,7 +247,11 @@ function parseAmap(parsed: URL): ParsedLink {
 export function parsePastedLink(input: string): ParsedLink {
   const pasted = input.trim();
   if (!pasted) return undefined;
-  const trimmed = pasted.match(AMAP_URL_IN_TEXT)?.[0] ?? pasted;
+  const trimmed =
+    pasted.match(AMAP_URL_IN_TEXT)?.[0] ??
+    // Share sheets may put the place's name in front of its link.
+    (/^https?:/i.test(pasted) ? pasted : pasted.match(/https?:\/\/\S+/i)?.[0]) ??
+    pasted;
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
@@ -231,12 +273,16 @@ export function parsePastedLink(input: string): ParsedLink {
   if (SHORT_LINK_HOSTS.test(parsed.hostname)) return { kind: "short-link", url: trimmed };
   if (GOOGLE_HOSTS.test(parsed.hostname)) {
     const coords = googleCoords(trimmed);
-    const name = googleName(parsed.pathname);
+    const named = googleName(parsed.pathname);
+    const { name, address } = named
+      ? { name: named, address: undefined }
+      : googleQuery(parsed.searchParams);
     const featureId = googleFeatureId(trimmed);
     return {
       kind: "google",
       ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
       ...(name ? { name } : {}),
+      ...(address ? { address } : {}),
       ...(featureId ? { featureId } : {}),
       url: trimmed,
     };

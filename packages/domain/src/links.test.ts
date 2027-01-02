@@ -125,10 +125,48 @@ describe("parsePastedLink — Apple Maps", () => {
     expect(address?.kind === "apple" && address.name).toBe("Rua das Flores");
   });
 
-  it("reads sll when ll is absent, and yields nothing without coordinates", () => {
+  it("reads sll when ll is absent, and keeps a bare name for searching", () => {
     const sll = parsePastedLink("https://maps.apple.com/?sll=38.7,-9.1");
     expect(sll?.kind === "apple" && sll.lat).toBe(38.7);
-    expect(parsePastedLink("https://maps.apple.com/?q=Ramiro")).toBeUndefined();
+    expect(parsePastedLink("https://maps.apple.com/?q=Ramiro")).toMatchObject({ name: "Ramiro" });
+    expect(parsePastedLink("https://maps.apple.com/")).toBeUndefined();
+  });
+
+  it("reads the place links current iPhones share", () => {
+    expect(
+      parsePastedLink(
+        "https://maps.apple.com/place?address=Av.+Almirante+Reis+1,+Lisboa&coordinate=38.72,-9.13&name=Ramiro&place-id=I1",
+      ),
+    ).toMatchObject({
+      kind: "apple",
+      lat: 38.72,
+      lng: -9.13,
+      name: "Ramiro",
+      address: "Av. Almirante Reis 1, Lisboa",
+    });
+  });
+});
+
+describe("parsePastedLink — phone share links without a position", () => {
+  const link =
+    "https://maps.google.com/?q=Cervejaria+Ramiro,+Av.+Alm.+Reis+1,+1150-007+Lisboa&ftid=0xd19:0x1a";
+
+  it("splits Google's q into name and address", () => {
+    const parsed = parsePastedLink(link);
+    expect(parsed).toMatchObject({
+      kind: "google",
+      name: "Cervejaria Ramiro",
+      address: "Av. Alm. Reis 1, 1150-007 Lisboa",
+      featureId: "0xd19:0x1a",
+    });
+    expect(parsed).not.toHaveProperty("lat");
+  });
+
+  it("finds a link shared with text in front of it", () => {
+    expect(parsePastedLink(`Cervejaria Ramiro\n${link}`)).toMatchObject({
+      name: "Cervejaria Ramiro",
+    });
+    expect(parsePastedLink("Cervejaria Ramiro")).toBeUndefined();
   });
 });
 

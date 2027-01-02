@@ -55,7 +55,7 @@ interface Place {
   lng: number;
   address?: string;
   category?: string;
-  origin: "google-link" | "apple-link" | "amap-link" | "osm" | "takeout" | "mymaps-kml" | "search";
+  origin: "google-link" | "apple-link" | "amap-link" | "osm" | "takeout" | "mymaps-kml" | "search" | "manual";
   googleUrl?: string;   // retained exactly as imported: deep link to the listing + dedup key
   appleUrl?: string;    // retained Apple Maps link when the place arrived by one
   amapUrl?: string;    // retained Amap link when the place arrived by one: deep link + dedup key

@@ -207,10 +207,19 @@ branches of one restaurant in one city apart.
 Picking a saved place opens it and centres it, even when a filter, a hidden layer or the open
 post leaves it off the map. Picking a new one marks it with a vermilion pin, centres the map on
 it (a phone sheet covering the map drops to half), and opens the confirm
-card: the name (editable), the cuisine, address and contact facts, and **Save place** — one press, no list — with a list
-picker beside it for putting the place straight on a list.
+card: the name (editable), the cuisine and address, then **Save place**, **Want to go** and
+**Been** — each saves in one press, the last two with that status — with a list picker below for
+putting the place straight on a list, and the contact facts last. On a phone the saving buttons
+are visible without scrolling. **Back to results** returns to the same results after a wrong
+pick, and typing again closes the card. When the place is already saved the card says so and
+offers **Open it** instead; a match by name and position alone can still be saved as another
+place.
 
-Pasting a Google Maps / Apple Maps / OSM URL goes to the same confirm card (parsed on the
+The results end with **Add "…" yourself**, for a place no map lists: the card opens with a pin
+at the map's centre that moves to wherever the map is tapped. It works offline. On a phone,
+focusing the empty field offers **Paste a copied link**.
+
+Pasting a Google Maps / Apple Maps / Amap / OSM URL goes to the same confirm card (parsed on the
 device; a `maps.app.goo.gl` short link is expanded to its full URL first). There is no ranking beyond
 "yours first"; link parsing lives in [Import & Export](./interop.md), the geocoder in
 [Map Data & Providers](./data-sources.md). The field owns the shell's top bar, so it is
