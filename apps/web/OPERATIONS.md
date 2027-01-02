@@ -15,6 +15,20 @@ That builds the app and publishes it. It needs a Cloudflare login on the
 machine (`pnpm exec wrangler login`, once). To build without publishing:
 `pnpm run deploy --build-only`.
 
+### From GitHub
+
+Cloudflare's Workers Builds also deploys the site on every push to `develop`.
+Its settings live in the dashboard (`placemarks-web` → Settings → Build): root
+directory `apps/web`, no build command, deploy command `pnpm run deploy`. A
+build command must stay empty: `pnpm run build` refuses to run without the
+settings `deploy.mjs` reads from `deploy.env`.
+
+There is no `deploy.env.local` in that build, so unless `VITE_STADIA_KEY` is set
+as a build variable, search works on `psst.place` (registered with Stadia) and
+not on the `workers.dev` address.
+
+Only the site deploys this way. The share service is still deployed by hand.
+
 ## HTTPS
 
 Plain HTTP is redirected by Cloudflare, not by code: the `psst.place` zone
