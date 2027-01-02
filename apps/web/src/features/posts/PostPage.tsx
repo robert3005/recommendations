@@ -94,12 +94,12 @@ export function PostPage() {
   return (
     <div className="mx-auto max-w-2xl p-4" data-testid="post-page">
       <div className="flex items-start justify-between gap-2">
-        <h1 className="font-display text-[2.5rem] leading-none font-semibold tracking-tight text-ink">
+        <h1 className="min-w-0 break-words font-display text-[2.5rem] leading-none font-semibold tracking-tight text-ink">
           {post.title}
         </h1>
         <button
           type="button"
-          className="shrink-0 rounded border border-hairline px-3 py-1 text-sm font-medium text-ink"
+          className="shrink-0 rounded-pill border border-hairline px-3 py-1 text-sm font-medium text-ink"
           data-testid="edit-post"
           onClick={() => {
             void navigate({ to: "/post/$postId/edit", params: { postId: post.id } });

@@ -359,7 +359,7 @@ export function MapCanvas() {
           </button>
           {legendOpen ? (
             <fieldset
-              className="flex max-h-[40vh] flex-wrap gap-1.5 overflow-y-auto"
+              className="flex max-h-[40vh] min-w-0 flex-wrap gap-1.5 overflow-y-auto"
               aria-label="List toggles"
               data-testid="list-toggles"
             >

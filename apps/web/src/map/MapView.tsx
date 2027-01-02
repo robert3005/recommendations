@@ -9,7 +9,7 @@ import type { BBox, ListMarker, MarkerShape } from "@psst/domain";
 import { MARKER_SHAPE_PATHS } from "@psst/domain";
 import type { FeatureCollection } from "geojson";
 import maplibregl from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { OSM_ATTRIBUTION, VIEWPORT_DEBOUNCE_MS } from "../config";
 import { useOnline } from "../lib/useOnline";
 import { PLATE_SCENE, type PlateScene, type PlateScheme } from "./basemapStyle";
@@ -872,15 +872,23 @@ export function MapView({
     if (containerRef.current) containerRef.current.dataset.fitKey = fitTo.key;
   }, [fitTo, flyTo, covered, layoutKey]);
 
+  // On a phone the sheet covers the bottom of the canvas: the credits and the
+  // offline note sit on its top edge instead of behind it.
+  const floor = layoutKey?.startsWith("mobile")
+    ? layoutKey.endsWith("half")
+      ? "50%"
+      : "5rem"
+    : "0px";
+
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" style={{ "--map-floor": floor } as CSSProperties}>
       <div ref={containerRef} data-testid="map-canvas" className="h-full w-full" />
       <a
         href="https://www.openstreetmap.org/copyright"
         target="_blank"
         rel="noopener noreferrer"
         data-testid="map-attribution"
-        className="absolute bottom-0 left-0 z-10 rounded-tr-crisp bg-paper/90 px-1 py-0.5 text-[10px] text-ink hover:underline"
+        className="absolute bottom-(--map-floor) left-0 z-10 rounded-tr-crisp bg-paper/90 px-1 py-0.5 text-[10px] text-ink hover:underline"
       >
         {OSM_ATTRIBUTION}
       </a>
@@ -891,7 +899,7 @@ export function MapView({
       {!online ? (
         <div
           role="status"
-          className="pointer-events-none absolute right-2 bottom-7 rounded-crisp bg-paper/95 px-2 py-1 text-xs text-ink"
+          className="pointer-events-none absolute right-2 bottom-[calc(var(--map-floor)+1.75rem)] rounded-crisp bg-paper/95 px-2 py-1 text-xs text-ink"
         >
           Offline · Map coverage may be incomplete.
         </div>

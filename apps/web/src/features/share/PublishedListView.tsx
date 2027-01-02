@@ -55,9 +55,11 @@ export function PublishedListContent({ slug }: { slug: string }) {
 
   return (
     <article className="p-4" data-testid="published-list">
-      <header className="flex items-center gap-2">
-        <MarkerGlyph marker={document.marker} />
-        <h1 className="font-display text-[2.25rem] leading-none font-semibold tracking-tight text-ink">
+      <header className="flex items-start gap-2">
+        <span className="mt-1.5 shrink-0">
+          <MarkerGlyph marker={document.marker} />
+        </span>
+        <h1 className="min-w-0 break-words font-display text-[2.25rem] leading-none font-semibold tracking-tight text-ink">
           {document.title}
         </h1>
       </header>

@@ -16,7 +16,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { type FocusEvent, lazy, Suspense, useEffect, useRef } from "react";
 import wordmark from "./assets/psst.webp";
 import { useReviewingCount } from "./data/hooks";
 import { ListsPage } from "./features/lists/ListsPage";
@@ -55,12 +55,12 @@ function paneClasses(desktop: DesktopPane, sheet: SheetDetent, placeOpen: boolea
   const base =
     "absolute inset-x-0 bottom-0 z-20 flex min-h-0 flex-col rounded-t-crisp border-t border-hairline bg-paper " +
     "md:relative md:inset-auto md:order-1 md:h-full md:shrink-0 md:rounded-none md:border-t-0 md:border-r";
-  const mobile = sheet === "peek" ? "h-14 overflow-hidden" : sheet === "half" ? "h-1/2" : "h-full";
+  const mobile = sheet === "peek" ? "h-auto" : sheet === "half" ? "h-1/2" : "h-full";
   const desktopWidth = desktop === "collapsed" ? "md:hidden" : "md:w-[26rem]";
-  // Tablet widths cannot hold notebook, place card and map side by side: the
+  // Widths under 1280px cannot hold notebook, place card and map side by side: the
   // card takes the notebook's column while a place is open, and closing it
   // brings the notebook back (spec/src/map-view.md §The grammar).
-  const tablet = placeOpen ? "md:max-lg:hidden" : "";
+  const tablet = placeOpen ? "md:max-xl:hidden" : "";
   return `${base} ${mobile} ${desktopWidth} ${tablet}`;
 }
 
@@ -111,6 +111,8 @@ function RootLayout() {
   const setDesktop = usePaneStore((s) => s.setDesktop);
   const collapse = usePaneStore((s) => s.collapse);
   const expand = usePaneStore((s) => s.expand);
+  const setSheet = usePaneStore((s) => s.setSheet);
+  const clearSelection = useSelectionStore((s) => s.clearSelection);
 
   // The settings gear toggles: open remembers where it came from and makes
   // the notebook visible; a second press returns there.
@@ -137,6 +139,23 @@ function RootLayout() {
     query.addEventListener("change", apply);
     return () => query.removeEventListener("change", apply);
   }, [setMode]);
+
+  // Below 1280px the place card sits on top of the notebook, so a page opened
+  // behind it would be hidden: moving to another page closes the card.
+  const shownPath = useRef(pathname);
+  useEffect(() => {
+    if (shownPath.current === pathname) return;
+    shownPath.current = pathname;
+    if (!readOnly && window.matchMedia?.("(max-width: 1279.98px)").matches) clearSelection();
+  }, [pathname, readOnly, clearSelection]);
+
+  // On a phone, search needs room for its results: the place card would cover
+  // them, and at the lowest detent there is no page below the bar to hold them.
+  const onSearchFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (mode !== "mobile" || event.target.getAttribute("type") !== "search") return;
+    clearSelection();
+    if (sheet === "peek") setSheet("half");
+  };
 
   const atMapEnd = mode === "desktop" ? desktop === "collapsed" : sheet === "peek";
   const atContentEnd = mode === "desktop" ? desktop === "split" : sheet === "full";
@@ -227,14 +246,15 @@ function RootLayout() {
               >
                 <Wordmark />
               </Link>
-              <div className="min-w-0 flex-1">
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: only watches the search input's own focus bubble */}
+              <div className="min-w-0 flex-1" onFocus={onSearchFocus}>
                 <AddPlaceField onShowAll={() => void appRouter.navigate({ to: "/" })} />
               </div>
               {reviewCount > 0 ? (
                 <Link
                   to="/review"
                   data-testid="review-pill"
-                  className="shrink-0 rounded-full border border-hairline bg-panel px-2.5 py-1 text-xs font-medium text-ink"
+                  className="shrink-0 rounded-full border border-hairline bg-panel px-2.5 py-1 text-xs font-medium text-ink max-md:hidden"
                 >
                   Review {reviewCount}
                 </Link>
@@ -283,15 +303,33 @@ function RootLayout() {
             </button>
           ) : null}
         </header>
+        {/* A phone's top bar has no width to spare beside search, so there the
+            review link is a strip below it. */}
+        {mode === "mobile" &&
+        sheet !== "peek" &&
+        !readOnly &&
+        reviewCount > 0 &&
+        pathname !== "/review" ? (
+          <Link
+            to="/review"
+            data-testid="review-strip"
+            className="shrink-0 border-b border-hairline bg-wash px-4 py-2 text-xs font-medium text-ink"
+          >
+            {reviewCount} imported {reviewCount === 1 ? "place" : "places"} to review →
+          </Link>
+        ) : null}
         {!online && !readOnly ? (
           <p
             role="status"
-            className="shrink-0 border-b border-hairline bg-wash px-4 py-1.5 text-xs text-ink"
+            className={`shrink-0 border-b border-hairline bg-wash px-4 py-1.5 text-xs text-ink ${sheet === "peek" ? "max-md:hidden" : ""}`}
           >
             <strong>Offline.</strong> Changes are saved on this device.
           </p>
         ) : null}
-        <main className="min-h-0 flex-1 overflow-y-auto pb-6" data-testid="pane-outlet">
+        <main
+          className={`min-h-0 flex-1 overflow-y-auto pb-6 ${sheet === "peek" ? "max-md:hidden" : ""}`}
+          data-testid="pane-outlet"
+        >
           <Outlet />
         </main>
       </div>

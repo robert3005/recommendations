@@ -26,17 +26,19 @@ DESKTOP — every route renders notebook + canvas      MOBILE — sheet over can
   the page it came from when pressed again; while the desktop notebook is collapsed it floats on
   the canvas and expands the notebook so the page is actually visible. **Review**
   is exposed only while an import batch is
-  reviewing — a pill in the top bar carrying the review-queue count, gone when the queue
-  closes; `/review` itself stays deep-linkable. Public pages keep the read-only chrome.
+  reviewing — a pill in the top bar carrying the review-queue count (on a phone, a strip under
+  the bar, whose width belongs to search), gone when the queue closes; `/review` itself stays deep-linkable. Public pages keep the read-only chrome.
 - **Three form factors.** A phone is for *finding*: search and the map come first, the notebook
   is a sheet, the place card a second sheet above it, and the legend starts collapsed. A tablet
-  cannot hold notebook, card and map side by side, so the card takes the notebook's column while
-  a place is open. A desktop is for *editing and importing*: notebook, card and map sit side by
+  cannot hold notebook, card and map side by side, so below 1280px the card takes the
+  notebook's column while a place is open. Wherever the card covers the notebook, moving to
+  another page closes it, and on a phone so does starting a search. A desktop is for *editing and importing*: notebook, card and map sit side by
   side.
 - **Two desktop widths.** The notebook is **split** (the default) or **collapsed** (full-bleed
   map); the map is one collapse away, never a tab switch.
 - **Three mobile detents.** The notebook is a sheet over the canvas with **peek**, **half**, and
-  **full** detents. While the sheet fully covers the canvas, projections apply lazily on reveal.
+  **full** detents. Peek shows the whole top bar, and the map's credits sit on the sheet's top
+  edge, never behind it. While the sheet fully covers the canvas, projections apply lazily on reveal.
 - **One map instance.** The canvas is a singleton in the app shell, outside the route outlet: it
   never remounts on navigation, and the viewport survives route changes. The last viewport
   persists in the `settings` store ([Local Storage](./storage.md)); the camera is not carried in

@@ -122,7 +122,8 @@ export function DerivedTag({ tag, onClick, pressed, count, testId }: ChipProps &
       title="From reviews"
     >
       <span aria-hidden="true">✦</span>
-      <span className="truncate">{vocabLabel(tag)}</span>
+      {/* Slanted letters lean past their box: leave room before the clip edge. */}
+      <span className="truncate pr-0.5">{vocabLabel(tag)}</span>
       <span className="sr-only"> (from reviews)</span>
       {count !== undefined ? (
         <span className="font-mono text-[10px] not-italic opacity-70">{count}</span>

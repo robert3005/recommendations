@@ -399,7 +399,7 @@ export function ListPage() {
           page). The entries below get the room. */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         {editing ? (
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0">
             <input
               type="text"
               value={name ?? list.name}
@@ -431,14 +431,16 @@ export function ListPage() {
         ) : (
           // The title wraps rather than truncates: a list's name is the one
           // thing this page must always show in full.
-          <h1 className="flex min-w-0 flex-1 basis-48 items-start gap-2 font-display text-[2rem] leading-[1.05] font-semibold tracking-tight text-ink">
+          <h1 className="flex min-w-0 max-w-full flex-auto items-start gap-2 font-display text-[2rem] leading-[1.05] font-semibold tracking-tight text-ink">
             <span className="mt-2" data-testid="list-marker" data-color={list.marker.color}>
               <MarkerGlyph marker={list.marker} size={18} />
             </span>
             <span className="min-w-0 break-words">{list.name}</span>
           </h1>
         )}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div
+          className={`ml-auto flex shrink-0 items-center gap-1.5 ${editing ? "order-first" : ""}`}
+        >
           {/* Every export lives behind this one menu (spec/src/interop.md §Export). */}
           <ExportMenu artefacts={artefactItems} handoffs={handoffItems} />
           <button
@@ -508,9 +510,11 @@ export function ListPage() {
                 data-testid="select-place"
                 onClick={() => focusPlace(row.place.id)}
               >
-                <span className="font-medium text-ink">{row.place.name}</span>
+                <span className="mr-2 font-medium text-ink">{row.place.name}</span>
                 {placeKindLine(row.place) !== "" ? (
-                  <span className="ml-2 text-xs text-ink/60">{placeKindLine(row.place)}</span>
+                  <span className="inline-block text-xs text-ink/60">
+                    {placeKindLine(row.place)}
+                  </span>
                 ) : null}
                 {row.place.address ? (
                   <span className="mt-0.5 block text-sm text-ink/70">{row.place.address}</span>

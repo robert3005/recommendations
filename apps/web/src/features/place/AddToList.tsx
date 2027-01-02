@@ -83,7 +83,7 @@ export function AddToList({
     <div data-testid="add-to-list">
       {memberLists.length > 0 ? (
         <ul
-          className="mb-1 flex flex-wrap gap-1.5 text-xs text-ink"
+          className="mt-1.5 mb-1 flex flex-wrap gap-1.5 text-xs text-ink"
           aria-label="Current lists"
           data-testid="current-list-memberships"
         >

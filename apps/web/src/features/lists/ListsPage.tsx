@@ -107,7 +107,7 @@ export function ListsPage() {
         aria-expanded={openFacet === facet}
         onClick={() => setOpenFacet(openFacet === facet ? undefined : facet)}
         data-testid={`facet-${facet}`}
-        className={`rounded-pill border px-2.5 py-1 text-xs font-medium ${
+        className={`rounded-pill border px-2 py-1 text-xs font-medium sm:px-2.5 ${
           facetCount(facet) > 0
             ? "border-ink bg-ink text-paper"
             : openFacet === facet
@@ -187,7 +187,7 @@ export function ListsPage() {
       {/* The filter: facet chips. Free text is typed in the top bar. */}
       {all.length > 0 ? (
         <section className="mt-4" aria-label="Filter places" data-testid="library-filter">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
             {facetButton("tags", "Your tags", ownTagCounts.length > 0)}
             {facetButton("reviews", "From reviews", derivedTagCounts.length > 0)}
             {facetButton("rating", "Rating", true)}
@@ -345,7 +345,7 @@ export function ListsPage() {
                 {matches.length} of {all.length}
               </span>
               {savingView ? (
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-2">
                   <input
                     type="text"
                     value={viewName}
@@ -415,11 +415,13 @@ export function ListsPage() {
                   <Link
                     to="/list/$listId"
                     params={{ listId: list.id }}
-                    className="min-w-0 flex-1 truncate"
+                    className="flex min-w-0 flex-1 items-baseline gap-2"
                   >
-                    <span className="font-medium text-ink">{list.name}</span>
+                    <span className="line-clamp-2 min-w-0 break-words font-medium text-ink">
+                      {list.name}
+                    </span>
                     <span
-                      className="ml-2 font-mono text-xs text-ink/60"
+                      className="shrink-0 font-mono text-xs text-ink/60"
                       data-testid="list-place-count"
                     >
                       {placeCount} {placeCount === 1 ? "place" : "places"}
@@ -435,11 +437,13 @@ export function ListsPage() {
                   <button
                     type="button"
                     onClick={() => applyFilter(view.filter)}
-                    className="min-w-0 flex-1 truncate text-left"
+                    className="flex min-w-0 flex-1 items-baseline gap-2 text-left"
                     data-testid="open-view"
                   >
-                    <span className="font-medium text-ink">{view.name}</span>
-                    <span className="ml-2 font-mono text-xs text-ink/60">
+                    <span className="line-clamp-2 min-w-0 break-words font-medium text-ink">
+                      {view.name}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs text-ink/60">
                       view · {viewCounts.get(view.id) ?? 0}
                     </span>
                   </button>

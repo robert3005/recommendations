@@ -81,7 +81,14 @@ export function PlaceDetailsSheet({
     previousFocus.current = document.activeElement as HTMLElement | null;
     sheetRef.current?.focus();
   }, [hasPlace]);
-  useEffect(() => () => previousFocus.current?.focus(), []);
+  useEffect(
+    () => () => {
+      // Focus already moved on (into the search field, say): leave it there.
+      if (document.activeElement && document.activeElement !== document.body) return;
+      previousFocus.current?.focus();
+    },
+    [],
+  );
 
   // Already-added places gain their richer facts the first time their card
   // opens: one best-effort, fire-and-forget enrichment pass
@@ -127,14 +134,18 @@ export function PlaceDetailsSheet({
       className={`overflow-y-auto bg-paper p-4 ${className}`}
       data-testid="place-details"
     >
-      <button
-        type="button"
-        onClick={clearSelection}
-        aria-label="Close"
-        className="absolute top-2.5 right-2.5 z-10 flex size-7 items-center justify-center rounded-pill border border-hairline bg-paper text-xs text-ink/70 shadow-lift hover:text-ink"
-      >
-        ✕
-      </button>
+      {/* Sticky and zero-height: Close stays in the corner however far the
+          card is scrolled, without pushing the content down. */}
+      <div className="sticky top-4 z-10 flex h-0 justify-end">
+        <button
+          type="button"
+          onClick={clearSelection}
+          aria-label="Close"
+          className="-mt-1.5 -mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-pill border border-hairline bg-paper text-xs text-ink/70 shadow-lift hover:text-ink"
+        >
+          ✕
+        </button>
+      </div>
 
       {/* The photo tops the card when the place carries one (spec/src/map-view.md §The place card). */}
       {gallery.length > 1 || (insights?.photos.length ?? 0) > 0 ? (

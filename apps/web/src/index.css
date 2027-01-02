@@ -159,6 +159,8 @@ h2:not(.eyebrow),
 button,
 .font-display {
   font-family: var(--font-display);
+  /* This face's tabular set also widens commas, full stops and colons. */
+  font-variant-numeric: normal;
   letter-spacing: -0.02em;
 }
 
@@ -205,12 +207,34 @@ button,
 /* Article bodies and summaries read in the text face. */
 .prose {
   font-family: var(--font-body);
+  /* The plugin's own greys are fixed for a light page; ours follow the theme. */
+  --tw-prose-body: var(--color-ink);
+  --tw-prose-headings: var(--color-ink);
+  --tw-prose-lead: var(--color-ink);
+  --tw-prose-links: var(--color-ink);
+  --tw-prose-bold: var(--color-ink);
+  --tw-prose-counters: color-mix(in srgb, var(--color-ink) 60%, transparent);
+  --tw-prose-bullets: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  --tw-prose-hr: var(--color-hairline);
+  --tw-prose-quotes: var(--color-ink);
+  --tw-prose-quote-borders: var(--color-hairline);
+  --tw-prose-captions: var(--color-ink);
+  --tw-prose-code: var(--color-ink);
+  --tw-prose-pre-code: var(--color-ink);
+  --tw-prose-pre-bg: var(--color-wash);
+  --tw-prose-th-borders: var(--color-hairline);
+  --tw-prose-td-borders: var(--color-hairline);
 }
 
 /* MapLibre's default control divider and attribution are fixed light greys;
    both join the chrome so they theme with it. */
 .maplibregl-ctrl-group button + button {
   border-top-color: var(--color-hairline);
+}
+
+/* Lifted above the phone's sheet (MapView sets the floor). */
+.maplibregl-map .maplibregl-ctrl-bottom-right {
+  bottom: var(--map-floor, 0px);
 }
 
 .maplibregl-ctrl.maplibregl-ctrl-attrib {

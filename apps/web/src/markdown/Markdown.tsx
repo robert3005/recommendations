@@ -135,7 +135,7 @@ export function Markdown({
   };
 
   return (
-    <div className="prose prose-sm max-w-none font-body [&_table]:block [&_table]:overflow-x-auto">
+    <div className="prose prose-sm max-w-none break-words font-body [&_table]:block [&_table]:overflow-x-auto">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[[rehypeSanitize, mode === "viewer" ? viewerSchema : localSchema]]}
