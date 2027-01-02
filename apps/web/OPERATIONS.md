@@ -27,7 +27,8 @@ There is no `deploy.env.local` in that build, so unless `VITE_STADIA_KEY` is set
 as a build variable, search works on `psst.place` (registered with Stadia) and
 not on the `workers.dev` address.
 
-Only the site deploys this way. The share service is still deployed by hand.
+The share service deploys the same way (services/share/OPERATIONS.md). The two
+builds run side by side, so either can go live first.
 
 ## HTTPS
 

@@ -23,6 +23,12 @@ A test deployment exists since 2026-11-23:
 `https://api.psst.place`, on the D1 database
 whose id is in `wrangler.toml`. Both migrations are applied to it.
 
+Cloudflare's Workers Builds deploys the service on every push to `develop`
+(`placemarks-share` → Settings → Build: root directory `services/share`, no
+build command, deploy command `pnpm run deploy`). That includes the remote
+migrations, so **pushing a new migration applies it to production**: back up
+the database before the push, not after.
+
 Deploy with `pnpm deploy`, not a bare `wrangler deploy`: only the pnpm script
 runs the remote migration first. A Worker deployed ahead of its migrations
 answers 500 on every route that touches a table.
